@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-Fnl/uuF0K+CmUOMVntZOCZ300AVTiP8IPQZ9xJDmqns='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-9jf02xQVYIQ7nsDfUkGqR0rMEZ9qWUISYxCDzKntl3Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1165,7 +1165,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='28.12.2026-18:09 SLST',APP_VERSION_LONG='28 December 2026, 18:09 SLST';
+const APP_VERSION='28.12.2026-19:01 SLST',APP_VERSION_LONG='28 December 2026, 19:01 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1989,8 +1989,9 @@ function goalSheet(d){
    +'<div class="row2">'+N('monthly','Add each month',d.monthly)+F('from','Start adding from (month)','month',d.from)+'</div>'
    +'<div class="row2">'+F('chfrom','Amount changes from (month, optional)','month',(d.changes&&d.changes[0]&&d.changes[0].from)||'')+N('chamt','New amount each month',(d.changes&&d.changes[0]&&d.changes[0].amount)||'')+'</div>'
    +F('due','Needed by (month, optional)','month',d.due)
+   +'<p id="g-sum" class="hint" aria-live="polite" style="margin:0"></p>'
    +((S.profile.accounts||[]).length?'<div class="field"><label for="g-acc">Where is this money kept?</label><select id="g-acc"><option value=""'+(!d.acc?' selected':'')+'>Held separately (not in any of my accounts)</option>'+S.profile.accounts.map(a=>'<option value="'+esc(a.id)+'"'+((d.acc||(isNew?mainAcc():''))===a.id?' selected':'')+'>Inside '+esc(a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:''))+'</option>').join('')+'</select><p class="hint" style="margin:4px 0 0">If the money is part of an account balance, choose that account: it is then set aside inside the account and not counted twice in your net worth.</p></div>':'')
-   +'<p class="hint">If you set a target and a needed-by month, the goal shows how much to add each month to be ready in time.</p><div id="f-err" class="bad-t small" aria-live="polite"></div>'
+   +'<p class="hint">Enter the target, then either the amount to add each month or the needed-by month. Monthra works out the other one, and you can still change it.</p><div id="f-err" class="bad-t small" aria-live="polite"></div>'
    +'<div class="btns">'+(!isNew?'<button class="btn danger" data-act="del-goal" data-id="'+esc(d.id)+'">Delete</button>':'')+'<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-goal" data-id="'+esc(d.id||'')+'">Save</button></div>';
 }
 function mainAccSheet(){
@@ -3268,8 +3269,68 @@ function saveCredit(b){
 }
 function creditSync(id){
   const sd=val('ci-start'),ed=val('ci-end'),n=parseInt(val('ci-n'),10),set=(k,v)=>{const e=document.getElementById(k);if(e)e.value=v};
-  if(id==='ci-n'){if(sd&&n>=1)set('ci-end',addMonthsClamp(sd,n-1))}
+  const okD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&+x.slice(0,4)>=2000&&+x.slice(0,4)<=2100,okN=n>=1&&n<=600;
+  if(id==='ci-n'){if(okD(sd)&&okN)set('ci-end',addMonthsClamp(sd,n-1));else if(!sd&&okD(ed)&&okN)set('ci-start',addMonthsClamp(ed,-(n-1)))}
   else if(sd&&ed&&ymOf(ed)>=ymOf(sd))set('ci-n',mDiff(ymOf(sd),ymOf(ed))+1);
+  else if(id==='ci-start'&&okD(sd)&&!ed&&okN)set('ci-end',addMonthsClamp(sd,n-1));
+  else if(id==='ci-end'&&!sd&&okD(ed)&&okN)set('ci-start',addMonthsClamp(ed,-(n-1)));
+}
+/* Seettu form: any two of first payment date, duration and last month fill in the third (and the Starts in month). Nothing is saved until you press Save. */
+function seettuSync(id){
+  const g=k=>document.getElementById(k),v=k=>(g(k)||{value:''}).value,set=(k,x)=>{const e=g(k);if(e)e.value=x};
+  if(!g('i-turn')||!g('i-term'))return;
+  const okSd=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&+x.slice(0,4)>=2000&&+x.slice(0,4)<=2100,okUn=x=>/^\d{4}-\d{2}$/.test(x)&&+x.slice(0,4)>=2000&&+x.slice(0,4)<=2100;
+  const T=()=>{const n=parseInt(v('i-term'),10);return n>=1&&n<=600?n:0},sdEl=g('i-start'),fr=g('i-from');
+  if(id==='i-from'&&fr)fr.dataset.touched=fr.value?'1':'';
+  if(id==='i-start'&&sdEl)sdEl.dataset.assumed='';
+  if(id==='i-term'||id==='i-start'){
+    if(okSd(v('i-start'))&&T())set('i-until',addM(ymOf(v('i-start')),T()-1));
+    else if(id==='i-term'&&!okSd(v('i-start'))&&okUn(v('i-until'))&&T()){set('i-start',addM(v('i-until'),-(T()-1))+'-01');if(sdEl)sdEl.dataset.assumed='1'}
+    else if(id==='i-start'&&okSd(v('i-start'))&&okUn(v('i-until'))&&!T()&&v('i-until')>=ymOf(v('i-start')))set('i-term',mDiff(ymOf(v('i-start')),v('i-until'))+1);
+  }else if(id==='i-until'){
+    if(okSd(v('i-start'))&&okUn(v('i-until'))&&v('i-until')>=ymOf(v('i-start')))set('i-term',mDiff(ymOf(v('i-start')),v('i-until'))+1);
+    else if(!okSd(v('i-start'))&&okUn(v('i-until'))&&T()){set('i-start',addM(v('i-until'),-(T()-1))+'-01');if(sdEl)sdEl.dataset.assumed='1'}
+  }
+  if((id==='i-term'||id==='i-start'||id==='i-until')&&fr&&fr.dataset.touched!=='1'&&okSd(v('i-start')))fr.value=ymOf(v('i-start'));
+  const sum=g('i-sum');if(!sum)return;
+  const sd=v('i-start'),un=v('i-until'),n0=T(),amt=parseFloat(v('i-amount')),turn=parseInt(v('i-turn'),10),pot=parseFloat(v('i-pot'));let s='';
+  if(okSd(sd)&&okUn(un)&&un>=ymOf(sd)){
+    const n=mDiff(ymOf(sd),un)+1;
+    s='First payment '+fmtDate(sd)+', last payment in '+monthName(un)+': '+n+' payment'+(n>1?'s':'')+(amt>0?' of '+money(amt)+', '+money(amt*n)+' in all':'')+'.';
+    if(n0&&n0!==n)s+=' The duration says '+n0+' but these months give '+n+'. Monthra uses the months.';
+    if(turn>=1){if(turn>n)s+=' Your payout turn ('+turn+') is after the last payment.';else if(amt>0||pot>0)s+=' You receive '+money(pot>0?pot:amt*n)+' in payment '+turn+' ('+monthName(addM(ymOf(sd),turn-1))+').'}
+    if(sdEl&&sdEl.dataset.assumed==='1')s+=' The first payment date is set to the 1st of the month. Change the day if you pay on another day.';
+  }
+  sum.textContent=s;
+}
+/* Savings goal form: with a target, the monthly amount and the needed-by month fill in each other. Whatever you type last is kept; the other one follows. */
+function goalSync(id){
+  const g=k=>document.getElementById(k),v=k=>(g(k)||{value:''}).value;
+  const mo=g('g-monthly'),du=g('g-due'),sum=g('g-sum');if(!mo||!du)return;
+  const put=(el,x)=>{el.value=x;el.dataset.auto='1'},isM=x=>/^\d{4}-\d{2}$/.test(x)&&+x.slice(0,4)>=2000&&+x.slice(0,4)<=2100;
+  if(id==='g-monthly')mo.dataset.auto='';if(id==='g-due')du.dataset.auto='';
+  const cur=curYM(),target=parseFloat(v('g-target'))||0,saved=parseFloat(v('g-saved'))||0,left=Math.max(0,target-saved),f=v('g-from'),start=(isM(f)&&f>cur)?f:cur;
+  const changed=!!(v('g-chfrom')&&parseFloat(v('g-chamt'))>0),manual=el=>!!el.value&&el.dataset.auto!=='1',free=el=>!el.value||el.dataset.auto==='1';
+  let which=null;
+  if(id==='g-monthly')which='due';else if(id==='g-due')which='monthly';
+  else if(id&&id!=='init'){if(manual(mo)&&free(du))which='due';else if(manual(du)&&free(mo))which='monthly'}
+  let msg='';
+  if(which==='due'){
+    const m=parseFloat(mo.value)||0;
+    if(target>0&&left>0&&m>0&&!changed)put(du,addM(start,Math.ceil(left/m)-1));else if(du.dataset.auto==='1'||id==='g-monthly'&&!manual(du)){du.value='';du.dataset.auto=''}
+  }else if(which==='monthly'){
+    const d=isM(du.value)?du.value:'';
+    if(!(target>0)){if(d&&id==='g-due')msg='Enter a target amount and Monthra will work out how much to add each month.'}
+    else if(left<=0){if(id==='g-due')msg='You have already saved the target.'}
+    else if(d&&!changed){const mm=mDiff(start,d)+1;if(mm>=1)put(mo,Math.ceil(left/mm));else if(id==='g-due')msg='The needed-by month is before the start month.'}
+    else if(!d&&mo.dataset.auto==='1'){mo.value='';mo.dataset.auto=''}
+  }
+  if(!msg&&target>0&&left>0){
+    const m=parseFloat(mo.value)||0,d=isM(du.value)?du.value:'';
+    if(m>0){const fin=addM(start,Math.ceil(left/m)-1);msg='Adding '+money(m)+' a month, you reach '+money(target)+' in '+monthName(fin)+(d?(fin<=d?', in time for '+monthName(d)+'.':', which is after '+monthName(d)+'.'):'.')}
+    if(changed&&which)msg+=' (Not worked out automatically because the amount changes later.)'
+  }
+  if(sum)sum.textContent=msg;
 }
 function creditPrev(){
   const on=document.getElementById('ci-on'),pv=document.getElementById('ci-prev');if(!on)return;
@@ -3373,7 +3434,7 @@ function itemSheet(d){
   else if(t==='fixed')f=R(F('name','Description','text',d.name,'maxlength="40" list="fixednames" placeholder="e.g. Parents support"')+'<datalist id="fixednames"><option value="Parents support"><option value="Rent / boarding"><option value="School fees / tuition"><option value="Insurance premium"><option value="Temple / church / kovil donation"><option value="Cooking gas"></datalist>',N('amount','Monthly amount (Rs.)',d.amount,'e.g. 25000'))+'<div class="field"><label for="i-cat">Category</label><select id="i-cat">'+catOptions('exp',d.cat||'parents')+'</select></div>'+'<div class="field"><label for="i-group">Group (optional)</label><input id="i-group" type="text" list="groupnames" maxlength="30" placeholder="e.g. Family" value="'+esc(d.group||'')+'"><datalist id="groupnames">'+groupNames().map(g=>'<option value="'+esc(g)+'">').join('')+'</datalist></div>'+R(F('chfrom','Amount changes from (optional)','month',(d.changes&&d.changes[0]||{}).from),N('chamt','New amount (Rs.)',(d.changes&&d.changes[0]||{}).amount,'e.g. 30000'))+'<p class="hint" style="margin:0">Example: parents support is Rs. 25,000 now and Rs. 30,000 from February. Enter 25000 above, choose February here and enter 30000.</p>';
   else if(t==='income')f=R(F('name','Source','text',d.name,'maxlength="40" placeholder="e.g. Overtime, rent from tenant"'),N('amount','Monthly amount (Rs.)',d.amount,'e.g. 15000'))+'<div class="field"><label for="i-cat">Type of income</label><select id="i-cat">'+catOptions('inc',d.cat||'in_other')+'</select></div>'+R(F('chfrom','Amount changes from (optional)','month',(d.changes&&d.changes[0]||{}).from),N('chamt','New amount (Rs.)',(d.changes&&d.changes[0]||{}).amount,'e.g. 20000'));
   else f=R(F('name','Name','text',d.name,'maxlength="40" placeholder="e.g. Office seettu"'),N('amount','Monthly payment (Rs.)',d.amount,'e.g. 10000'))+R(F('term','Duration (months)','number',d.term,'inputmode="numeric" min="0" step="1" placeholder="e.g. 10"'),F('start','First payment date','date',d.start))+R(F('turn','Month you receive the payout (optional)','number',d.turn,'inputmode="numeric" min="0" step="1" placeholder="e.g. 8"'),N('pot','Payout amount (optional)',d.pot,'blank = amount x months'))+'<p class="hint" style="margin:0">Example: Rs. 10,000 a month for 10 months, first payment on 5 May. The last two fields are optional. A seettu payout is never counted as income.</p>';
-  const when=t==='card'?'':R(F('from','Starts in (optional)','month',d.from),F('until','Ends in (optional)','month',d.until))+'<p class="hint">Leave these empty if there is no start or end. Use them if it starts later or stops, for example from January 2027 or until February 2027.</p>';
+  const when=t==='card'?'':R(F('from','Starts in (optional)','month',d.from),F('until','Ends in (optional)','month',d.until))+(t==='seettu'?'<p class="hint">Enter any two of: the first payment date, the duration and the last month. Monthra fills in the rest, and you can still change it.</p><p id="i-sum" class="hint" aria-live="polite" style="margin:0"></p>':'<p class="hint">Leave these empty if there is no start or end. Use them if it starts later or stops, for example from January 2027 or until February 2027.</p>');
   return head((isNew?'Add ':'Edit ')+(t==='lease'?lbl('lease'):IT_LABEL[t]).toLowerCase())+f+when+'<div id="f-err" class="bad-t small" aria-live="polite"></div><div class="btns">'+(!isNew?'<button class="btn danger" data-act="del-item" data-id="'+esc(d.id)+'">Delete</button>':'')+'<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-item" data-t="'+esc(t)+'" data-id="'+esc(d.id||'')+'">Save</button></div>';
 }
 
@@ -3807,10 +3868,10 @@ const HELP={
  'i-pay':['How much you plan to pay on this card every month.','10000'],
  'i-amount':['The amount paid, or received, each month.','22000 for a bike lease'],
  'i-term':['The total number of monthly payments.','36'],
- 'i-start':['The date of the first payment.','01/02/2026'],
+ 'i-start':['The date of the first payment. If you leave it empty and enter the duration and the last month, it is worked out for you.','01/02/2026'],
  'i-cat':['The type of cost or income. It decides where the payment shows in your reports.','Parents\' support'],
  'i-from':['The month this starts. Leave it empty if it has already started.','January 2027'],
- 'i-until':['The month of the last payment. Leave it empty if it never ends.','December 2026'],
+ 'i-until':['The month of the last payment. For a seettu it is worked out from the first payment date and the duration. For other items, leave it empty if it never ends.','December 2026'],
  'i-chfrom':['Optional. Use this when the amount changes later.','January 2027'],
  'i-chamt':['The new amount from that month.','35000'],
  'i-turn':['Which month of the seettu you receive the pot.','9'],
@@ -3822,11 +3883,11 @@ const HELP={
  'g-name':['What you are saving for.','Avurudu fund'],
  'g-target':['The amount you want to reach. Use 0 if there is no target.','60000'],
  'g-saved':['How much you have already set aside.','5000'],
- 'g-monthly':['How much you add every month.','5000'],
+ 'g-monthly':['How much you add every month. If you leave it empty and enter a needed-by month, it is worked out for you.','5000'],
  'g-from':['The month you start adding.','January 2027'],
   'g-chfrom':['Optional. Use this when the amount you add changes later.','February 2027'],
   'g-chamt':['The new amount from that month.','5000'],
- 'g-due':['Optional. The month you need the money.','April 2027'],
+ 'g-due':['Optional. The month you need the money. If you leave it empty and enter the amount to add each month, it is worked out for you.','April 2027'],
  'gp-amt':['How much you are adding now.','5000'],
  'gp-date':['The day you added it.','Today'],
  'gp-acc':['The account the money came from.','Commercial Bank ***1234'],
@@ -4011,6 +4072,7 @@ function renderSheet(){
   const k=ui.sheet.kind,d=ui.sheet.data||{};let h='';
   if(k==='custom')h=customSheet();else if(k==='help')h=helpSheet();else if(k==='tour')h=tourSheet();else if(k==='cloud')h=cloudSheet();else if(k==='credit')h=creditSheet(d);else if(k==='more')h=moreSheet();else if(k==='theme')h=themeSheet();else if(k==='tx')h=txSheet(d);else if(k==='item')h=itemSheet(d);else if(k==='rp')h=rpSheet(d);else if(k==='goal')h=goalSheet(d);else if(k==='goalpay')h=goalPaySheet(d);else if(k==='recon')h=reconSheet(d);else if(k==='restoreprev')h=restorePrevSheet();else if(k==='xfer')h=xferSheet(d);else if(k==='mainacc')h=mainAccSheet();else if(k==='settle')h=settleSheet(d);else if(k==='planset')h=plansetSheet();else if(k==='choose')h=chooseSheet();else if(k==='profile')h=profileSheet();else if(k==='sub')h=subSheet(d);else if(k==='acc')h=accSheet(d);else if(k==='tile')h=tileSheet(d);else if(k==='cmd')h=cmdSheet();else if(k==='data')h=dataSheet();else if(k==='datacheck')h=dataCheckSheet();else if(k==='pw')h=pwSheet();else if(k==='inst')h=instSheet(d);else if(k==='legal')h=legalSheet(d);else if(k==='news')h=newsSheet();else h=settingsSheet();
   el.innerHTML='<div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">'+h+'</div>';el.hidden=false;addInfoIcons(el);blurAmounts(el);
+  if(k==='item'&&d.type==='seettu')seettuSync('init');else if(k==='goal')goalSync('init');
   const first=el.querySelector('textarea,input:not([type=radio]),select');if(first&&k!=='settings'&&!(d.id))first.focus();
   /* keep the keyboard and screen reader inside the open pop-up: the page behind is switched off until it closes */
   if(appEl)appEl.inert=true;const lg1=document.getElementById('legal-gate');if(lg1)lg1.inert=true;
@@ -5202,6 +5264,8 @@ document.addEventListener('input',e=>{
   if(t.id==='wi-extra'){ui.wi=+t.value||0;const T=debtTexts(ui.wi),g=id=>document.getElementById(id);if(g('wi-v'))g('wi-v').textContent=money(ui.wi);if(g('wi-head'))g('wi-head').innerHTML=T.head;if(g('wi-sub'))g('wi-sub').textContent=T.headSub;if(g('wi-res'))g('wi-res').innerHTML=T.res;return}
   if(t.id==='q'){ui.q=t.value;renderTxList()}
   else if(t.id==='tq'){ui.tq=t.value;renderTermsList()}
+  else if(/^i-(term|start|until|from|amount|turn|pot)$/.test(t.id)&&document.getElementById('i-turn')){seettuSync(t.id)}
+  else if(/^g-(target|saved|monthly|from|due|chfrom|chamt)$/.test(t.id)){goalSync(t.id)}
   else if(/^ci-(start|end|n)$/.test(t.id)){creditSync(t.id);creditPrev()}
   else if(t.id==='ci-amt'){creditPrev()}
   else if(t.id==='pg-fin'||t.id==='pg-pay'){pgCalc(t.id)}
@@ -5214,6 +5278,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='w-next'||t.id==='p-next')t.dataset.touched='1';
+  if(/^i-(term|start|until|from)$/.test(t.id)&&document.getElementById('i-turn'))seettuSync(t.id);
+  if(/^g-(from|due|chfrom)$/.test(t.id))goalSync(t.id);
   if(t.id==='p-freq'){const g=document.getElementById('freq-hint'),a=document.getElementById('p-sal');if(g&&a)g.innerHTML=freqHint(t.value,parseFloat(a.value));const c=document.getElementById('p-cyc'),nx=document.getElementById('p-next');if(c&&t.value!=='m')c.value='0';else if(c&&nx&&nx.value==='1')c.value='1'}
   if(t.id==='p-next'&&t.value==='1'&&((document.getElementById('p-freq')||{value:'m'}).value==='m')){const c=document.getElementById('p-cyc');if(c)c.value='1'}
   if(t.id==='p-next'||t.id==='p-cyc')cycPrevUpdate();
