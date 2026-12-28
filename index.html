@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-9jf02xQVYIQ7nsDfUkGqR0rMEZ9qWUISYxCDzKntl3Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-gDNTuE0YLZpRq898040qvpuPiEL5SzHhHzEZPJ0liUc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -117,8 +117,10 @@ h1,h2,h3,p{margin:0}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px}
 .top h1{font-size:clamp(24px,3.2vw,30px);font-weight:800;letter-spacing:-.025em;line-height:1.15}
 .top .sub{color:var(--muted);font-size:14px;margin-top:2px}
-.top-l{display:grid;gap:10px;min-width:0}
-.top-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top-l{display:grid;gap:10px;min-width:0;flex:1 1 240px}
+@media(min-width:901px) and (max-width:1240px){.top-r .srch kbd{display:none}}
+@media(min-width:901px) and (max-width:1100px){.top-r .srch span,.top-r [data-v="statement"] span{display:none}}
+.top-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .month{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .month .label{font-weight:700;min-width:8.5em;text-align:center}
 .iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
@@ -1165,7 +1167,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='28.12.2026-19:01 SLST',APP_VERSION_LONG='28 December 2026, 19:01 SLST';
+const APP_VERSION='28.12.2026-20:41 SLST',APP_VERSION_LONG='28 December 2026, 20:41 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1737,7 +1739,7 @@ function topbar(){
   const pg=PAGE[ui.tab]||['Monthra',''];
   const month=showMonth?'<div class="month"><button class="iconbtn" data-act="month-prev" aria-label="Previous month">‹</button><span class="label">'+esc(monthName(ui.month))+'</span>'+'<button class="iconbtn" data-act="month-next" aria-label="Next month">›</button>'+(ui.month===curYM()?'<span class="tag">This month</span>':'')+(cycOpt()?'<button type="button" class="tag lens" data-act="lens" aria-pressed="'+(lensPref()==='cycle')+'" aria-label="Switch between my financial cycle and calendar months" title="Switch between my financial cycle and calendar months">'+(lensPref()==='cycle'?'My financial cycle':'Calendar month')+' &#8644;</button><span class="period">'+esc(periodLabel(ui.month))+'</span>':'')+'</div>':'';
   const ov=ui.tab==='overview';
-  return '<header class="top"><div class="top-l"><div>'+(ov?'<div class="brand top-brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span></div>':'')+'<div'+(ov?' class="ov-ttl"':'')+'><h1>'+pg[0]+'</h1><p class="sub">'+pg[1]+'</p></div></div>'+month+'</div><div class="top-r"><button class="btn ghost hide-sm srch" data-act="cmd" title="Search pages and actions (Ctrl K)">'+ico('search',16)+'<span>Search</span><kbd>Ctrl K</kbd></button><button class="iconbtn show-sm" data-act="cmd" aria-label="Search" title="Search">'+ico('search',18)+'</button>'+(cloudOn()&&cloudSess()&&userName()&&!isGuest()?'<button class="iconbtn" data-act="refresh-now" aria-label="Refresh from your online account" title="Refresh from your online account">'+ico('refresh',18)+'</button>':'')+'<button class="btn" data-act="add">'+ico('plus',16)+'<span>Add</span></button><button class="btn ghost hide-sm" data-act="tab" data-v="statement">'+ico('doc',16)+'<span>Statement</span></button><button class="iconbtn" data-act="privacy" aria-label="Hide or show amounts" title="Hide or show amounts" aria-pressed="'+!!(ui.theme&&ui.theme.priv)+'">'+ico((ui.theme&&ui.theme.priv)?'eyeoff':'eye',18)+'</button><button class="iconbtn" data-act="theme" aria-label="Colours and theme" title="Colours and theme">'+ico('palette',18)+'</button><button class="iconbtn hide-sm" data-act="settings" aria-label="Budget and limits" title="Budget and limits">'+ico('gear',18)+'</button></div></header>';
+  return '<header class="top"><div class="top-l"><div>'+(ov?'<div class="brand top-brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span></div>':'')+'<div'+(ov?' class="ov-ttl"':'')+'><h1>'+pg[0]+'</h1><p class="sub">'+pg[1]+'</p></div></div>'+month+'</div><div class="top-r"><button class="btn ghost hide-sm srch" data-act="cmd" title="Search pages and actions (Ctrl K)">'+ico('search',16)+'<span>Search</span><kbd>Ctrl K</kbd></button><button class="iconbtn show-sm" data-act="cmd" aria-label="Search" title="Search">'+ico('search',18)+'</button>'+(cloudOn()&&cloudSess()&&userName()&&!isGuest()?'<button class="iconbtn" data-act="refresh-now" aria-label="Refresh from your online account" title="Refresh from your online account">'+ico('refresh',18)+'</button>':'')+'<button class="btn" data-act="add">'+ico('plus',16)+'<span>Add</span></button><button class="btn ghost hide-sm" data-act="tab" data-v="statement" title="Statement" aria-label="Statement">'+ico('doc',16)+'<span>Statement</span></button><button class="iconbtn" data-act="privacy" aria-label="Hide or show amounts" title="Hide or show amounts" aria-pressed="'+!!(ui.theme&&ui.theme.priv)+'">'+ico((ui.theme&&ui.theme.priv)?'eyeoff':'eye',18)+'</button><button class="iconbtn" data-act="theme" aria-label="Colours and theme" title="Colours and theme">'+ico('palette',18)+'</button><button class="iconbtn hide-sm" data-act="settings" aria-label="Budget and limits" title="Budget and limits">'+ico('gear',18)+'</button></div></header>';
 }
 function bottomNav(){
   const it=(v,l,ic)=>'<button class="bn" data-act="tab" data-v="'+v+'"'+(ui.tab===v?' aria-current="page"':'')+'>'+ico(ic,22)+'<span>'+l+'</span></button>';
@@ -1790,6 +1792,13 @@ function themeSheet(){
    +'<p class="hint">Choices are remembered on this device. Green always means money in, amber means tight and red means a problem.</p><div class="btns"><button class="btn ghost" data-act="reset-theme">Reset appearance</button><button class="btn" data-act="close">Done</button></div>';
 }
 
+/* the months a person can start from: this month, the next two, and the one already saved (so an earlier start is never lost) */
+function sinceOptions(sel){
+  const t=ymOf(today()),n1=addM(t,1),list=[t,n1,addM(t,2)];
+  if(/^\d{4}-\d{2}$/.test(sel||'')&&list.indexOf(sel)<0)list.push(sel);
+  list.sort();
+  return list.map(m=>'<option value="'+m+'"'+(m===sel?' selected':'')+'>'+esc(monthName(m))+(m===t?' (this month)':m===n1?' (next month)':m<t?' (your current start)':'')+'</option>').join('');
+}
 function welcome(){
   const step=ui.wstep||0,w=ui.wsal||{amount:'',day:25,next:'0'};
   const head='<div class="brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span></div><h1>Know what is safe to spend this month.</h1>';
@@ -1800,6 +1809,7 @@ function welcome(){
      +'<div class="field"><label for="w-region">Where do you live?</label><select id="w-region">'+REGIONS.map(r=>'<option value="'+r.id+'"'+(r.id===(w.reg||startRegion())?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select></div>'
       +'<div class="field"><label for="w-sal">Monthly salary (net, after tax)</label><input id="w-sal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 140000" value="'+esc(w.amount)+'"></div>'
      +'<div class="field"><label for="w-day">Which day of the month are you paid?</label><input id="w-day" type="number" inputmode="numeric" min="1" max="31" placeholder="e.g. 28" value="'+esc(w.day)+'"></div>'
+     +'<div class="field"><label for="w-since">Which month do you want to start from?</label><select id="w-since">'+sinceOptions(w.since||ymOf(today()))+'</select><p class="hint" style="margin:4px 0 0">Choose next month to leave this month out. Nothing before your start month is planned or counted, and you can change it later in Salary and pay-off plan.</p></div>'
      +'<details class="more-opts"'+(w.next==='1'?' open':'')+'><summary>Paid at the end of the month for the next month? Tap here</summary><div style="display:grid;gap:12px"><div class="field"><label for="w-next">Which month does this salary cover?</label><select id="w-next" data-suggest="1"><option value="0"'+(w.next==='1'?'':' selected')+'>The month it is paid</option><option value="1"'+(w.next==='1'?' selected':'')+'>The following month</option></select></div>'
      +'<p class="hint" style="margin:0">Examples: paid on 28 December for December, choose "The month it is paid". Paid on 28 December for January, choose "The following month".</p></div></details>'
      +'<div id="w-err" class="bad-t small" aria-live="polite"></div>'
@@ -2424,8 +2434,9 @@ function openReport(){
 }
 function closeReport(){const w=document.getElementById('rptwrap');if(w)w.remove();document.body.classList.remove('has-rpt')}
 /* Overview: ONE page for everyone, no switch. Order, top to bottom:
+   0 the status card (On track / Points to watch / Action required)
    1 Today  2 Available to spend (month card)  3 Monthly progress  4 Upcoming payments (max 3, overdue first)  5 Financial status
-   then the explanation and alerts: Your situation, Items for attention
+   then the alerts: Items for attention
    then Spending: where it went | spending against budget and the last 7 days
    then Money ahead: the next 12 months, total owed, debt-free date, receivables and payables
    then Suggestions. Every card uses the same calculations as before; nothing is hidden behind a setting. */
@@ -2490,8 +2501,8 @@ function overview(){
   const m=ui.month;
   if(monthBlank(m))return blankMonthCard(m);
   const basis='<p class="basis">All amounts are in '+esc(REG().cname)+'. Figures are management estimates prepared from the information entered in this app. They are unaudited and do not constitute financial, tax or legal advice.</p>';
-  return todayCard()+ovHero(m)+ovProgress(m,true)+ovUpcoming(m)+ovStatus(m)
-   +situation()+nudgesHtml(true,true)
+  return situation()+todayCard()+ovHero(m)+ovProgress(m,true)+ovUpcoming(m)+ovStatus(m)
+   +nudgesHtml(true,true)
    +secH('Spending')+'<div class="grid2"><div class="stack" style="padding:0">'+catsCard(m)+'</div><div class="stack" style="padding:0">'+paceCard(m)+weekCard()+'</div></div>'
    +secH('Money ahead')+outlookCards()+debtCard()+rpCard()
    +adviceCard()+basis;
@@ -2763,9 +2774,11 @@ function instList(i){
   if(!hasSched(i))return [];
   const e=endYM(i),s=startYM(i)||curYM();if(e<s)return [];
   const n=mDiff(s,e)+1,tf=trackFrom(),out=[];
+  /* in the financial cycle view, an instalment with a due day whose due date fell in a cycle before the current one is also "paid earlier" (the same rule as for months before this one) */
+  const cyc=cycOn()&&dueDay(i),cf=(S.profile&&S.profile.since&&S.profile.since>curYM())?S.profile.since:curYM();
   for(let k=0;k<n&&k<600;k++){
     const m=addM(s,k),paid=instPaid(i,m);
-    out.push({n:k+1,total:n,ym:m,amt:monthAmt(i,m),paid,earlier:!paid&&m<tf,tx:instTx(i,m)});
+    out.push({n:k+1,total:n,ym:m,amt:monthAmt(i,m),paid,earlier:!paid&&(m<tf||(cyc&&dueLab(i,m)<cf)),tx:instTx(i,m)});
   }
   return out;
 }
@@ -2866,6 +2879,8 @@ function goalAmt(g,ym,k){
 /* In the cycle view an instalment belongs to the period its DUE DATE falls in (a lease due on the 28th, paid on 28 December, is the December instalment and sits in the January cycle).
    Items without a due day (cards, fixed payments, goals, income) keep the month they are listed under. */
 function dueDay(i){const s=i.type==='lease'||i.type==='seettu'?i.start:(i.type==='bnpl'&&i.until?(i.next||i.start):'');const d=+String(s||'').slice(8,10);return d>=1&&d<=31?d:0}
+/* the cycle (named by its month) that an instalment's due date falls in; the inverse of dueYm. Without a due day, or in calendar view, it is the instalment's own month. */
+function dueLab(i,ym){if(!cycOn())return ym;const day=dueDay(i);if(!day)return ym;const dt=ym+'-'+pad(Math.min(day,daysIn(ym)));for(let o=-1;o<=1;o++){const L=addM(ym,o);if(dt>=cycStartISO(L)&&dt<cycEndExISO(L))return L}return ym}
 function dueYm(i,vm){if(!cycOn())return vm;const day=dueDay(i);if(!day)return vm;for(let o=-1;o<=1;o++){const ym=addM(vm,o),dt=ym+'-'+pad(Math.min(day,daysIn(ym)));if(dt>=cycStartISO(vm)&&dt<cycEndExISO(vm))return ym}return vm}function roadmap(){
   if(RM)return RM;
   const P=S.profile,items=P.items||[],cur=curYM(),sal=+(P.salary&&P.salary.amount)||0,cp=cardPlan(60),rows=[];
@@ -3049,7 +3064,7 @@ function schedView(){
     const L=instList(i);if(!L.length)return;
     const done=L.filter(r=>r.paid||r.earlier).length,left=L.filter(r=>!r.paid&&!r.earlier).reduce((s,r)=>s+r.amt,0),pct=done/L.length*100,e=endYM(i);
     const lines=L.map(r=>{
-      const over=!r.paid&&!r.earlier&&r.ym<cur,now=r.ym===cur;
+      const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
       const st=r.paid?'<span class="pill good">Paid'+(r.tx?' '+esc(fmtDate(r.tx.d)):'')+'</span>':r.earlier?'<span class="pill muted">Paid earlier</span>':over?'<span class="pill bad">Overdue</span>':now?'<span class="pill warn">Due this month</span>':'<span class="pill muted">Upcoming</span>';
       const b=r.paid?'<button class="btn ghost small paidb" data-act="unpay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-arm="Tap again to undo">Paid ✓</button>':r.earlier?'':'<button class="btn '+((over||now)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'">Mark paid</button>';
       return '<div class="sch'+(r.paid||r.earlier?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+esc(monthName(r.ym,true))+' '+r.ym.slice(0,4)+'</span><span class="sa num">'+esc(money(r.amt))+'</span><span class="ss">'+st+'</span><span class="sb">'+b+'</span></div>';
@@ -3475,6 +3490,7 @@ function plansetSheet(){
    +'<h3 class="sub-h">Salary</h3>'
    +'<div class="field"><label for="p-freq">How often are you paid?</label><select id="p-freq"><option value="m"'+(payFreq()==='m'?' selected':'')+'>Once a month</option><option value="f"'+(payFreq()==='f'?' selected':'')+'>Every two weeks</option><option value="w"'+(payFreq()==='w'?' selected':'')+'>Every week</option></select><p id="freq-hint" class="hint" aria-live="polite" style="margin:4px 0 0">'+freqHint(payFreq(),payFreq()==='m'?+sal.amount:+(sal.per||0))+'</p></div>'
     +'<div class="row2"><div class="field"><label for="p-sal">Amount of one pay (net, after tax)</label><input id="p-sal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 140000" value="'+esc((payFreq()==='m'?sal.amount:sal.per)||'')+'"></div><div class="field"><label for="p-day">Pay day</label><input id="p-day" type="number" inputmode="numeric" min="1" max="31" placeholder="e.g. 28" value="'+esc(sal.day||25)+'"></div></div>'
+   +'<div class="field"><label for="p-since">Start month</label><select id="p-since">'+sinceOptions(P.since||ymOf(today()))+'</select><p class="hint" style="margin:4px 0 0">Nothing before this month is planned or counted. Entries you already made are never deleted. Choose next month to leave this month out.</p></div>'
    +'<div class="field"><label for="p-next">Which month does this salary cover?</label><select id="p-next"'+(+sal.amount>0?'':' data-suggest="1"')+'><option value="0"'+(P.salaryNext?'':' selected')+'>The month it is paid</option><option value="1"'+(P.salaryNext?' selected':'')+'>The following month (paid on 28 December, covers January)</option></select></div>'
     +'<div class="field"><label for="p-cyc">Budget view</label><select id="p-cyc"><option value="0"'+(cycOpt()?'':' selected')+'>Calendar months: the 1st to the last day</option><option value="1"'+(cycOpt()?' selected':'')+'>My financial cycle (default): from pay day to the day before the next pay day</option></select><p id="cyc-prev" class="hint" aria-live="polite">'+cycPrevHtml(sal.day>=1&&sal.day<=31?+sal.day:25,!!P.salaryNext,cycOpt())+'</p></div><div class="field"><label for="p-keep">If you change the pay day or the month label</label><select id="p-keep"><option value="keep" selected>Keep earlier periods</option><option value="all">Regroup all my history</option></select></div><div class="field" style="margin-top:-6px"><p class="hint">Keeping earlier periods is recommended: nothing you have already seen changes, and the period you are in now ends on the new pay day. Your entries and their dates never change. This only decides how budgets, lists and reports group them. You can switch between the two views at the top of the page at any time, and carry-over amounts are worked out again for the view you choose. This view is for one pay day a month. If you are paid weekly or every two weeks, keep Calendar months.</p></div>'
    +'<h3 class="sub-h">Pay off sooner (optional)</h3>'
@@ -3848,6 +3864,8 @@ const HELP={
  'g-cur':['The money symbol shown everywhere. Sri Lankan rupees are Rs.','Rs.'],
  'limit':['The most you want to spend in this type each month. Leave it empty if you do not want a limit.','Groceries: 20000'],
  'p-sal':['Your salary after EPF and tax. This is the money that reaches your bank.','140000'],
+ 'w-since':['The first month Monthra should plan and count. Choose next month to leave this month out. Nothing is deleted.','January 2027'],
+ 'p-since':['The first month Monthra plans and counts. Nothing before it is planned, and nothing you entered is deleted.','January 2027'],
  'p-day':['The day of the month your salary arrives.','30'],
  'ci-type':['What kind of credit this is. Pick the nearest one, or choose Other and type your own.','Buy Now, Pay Later'],
  'ci-other':['Type the kind of credit in your own words.','Loan from a relative'],
@@ -4112,10 +4130,10 @@ function instSheet(d){
     const L=instList(i),spl=instSplit(i),splRow={};if(spl&&spl.rows)spl.rows.forEach(x=>{splRow[x.ym]=x});
     L.forEach(r=>{
       total++;const dn=r.paid||r.earlier;if(dn)done++;else left+=r.amt;
-      const over=!r.paid&&!r.earlier&&r.ym<cur,now=r.ym===cur;
+      const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
       const st=r.paid?pill('Paid'+(r.tx?' '+esc(fmtDate(r.tx.d)):''),'good'):r.earlier?pill('Paid earlier','muted'):over?pill('Overdue','bad'):now?pill('Due this month','warn'):pill('Upcoming','muted');
       const sx=splRow[r.ym],sxt=sx?'<small class="muted" style="display:block">interest about '+M(sx.int)+' (estimate)</small>':'';
-      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&r.ym>=cur&&hasSched(i)?'<button class="btn ghost small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'">Mark paid</button>':'')+'</span></div>';
+      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&hasSched(i)?'<button class="btn '+((over||now)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'">Mark paid</button>':'')+'</span></div>';
       lastYM=r.ym;
     });
     pct=total?done/total*100:0;
@@ -4995,10 +5013,10 @@ document.addEventListener('click',e=>{
     case 'w-next':{const a=parseFloat(val('w-sal')),dy=parseInt(val('w-day'),10),er=document.getElementById('w-err');
       if(!(a>0)){if(er)er.textContent='Enter your monthly salary, or press Skip for now.';break}
       if(!(dy>=1&&dy<=31)){if(er)er.textContent='Enter a pay day between 1 and 31.';break}
-      ui.wsal={amount:a,day:dy,next:val('w-next')==='1'?'1':'0',reg:val('w-region')||startRegion()};ui.wstep=1;render();break}
+      ui.wsal={amount:a,day:dy,next:val('w-next')==='1'?'1':'0',reg:val('w-region')||startRegion(),since:/^\d{4}-\d{2}$/.test(val('w-since'))?val('w-since'):''};ui.wstep=1;render();break}
     case 'w-back':{ui.wstep=0;render();break}
     case 'w-finish':{const w=ui.wsal;if(!w||!(w.amount>0)){ui.wstep=0;render();break}
-      const P=S.profile;P.salary={amount:w.amount,day:w.day};P.salaryNext=w.next==='1';if(P.salaryNext)P.cycleOpt=true;setRegion(w.reg||startRegion());P.budgetMode='auto';P.budget=0;P.setup=true;P.noAuto=false;
+      const P=S.profile;P.salary={amount:w.amount,day:w.day};P.salaryNext=w.next==='1';if(P.salaryNext)P.cycleOpt=true;setRegion(w.reg||startRegion());P.budgetMode='auto';P.budget=0;P.setup=true;P.noAuto=false;if(/^\d{4}-\d{2}$/.test(w.since||''))P.since=w.since;
       const go=b.dataset.go;ui.wstep=0;ui.wsal=null;ui.month=curYM();saveProfile();
       if(go==='plan'){ui.tab='plan';ui.pv='edit'}else ui.tab='overview';
       render();if(go==='plan')openSheet('choose');toast(go==='plan'?'Salary saved. Now choose what to add.':'Salary saved. Record each month\'s salary when it arrives to see what is safe to spend.',6000);break}
@@ -5068,6 +5086,7 @@ document.addEventListener('click',e=>{
       const gid=val('pg-credit');
       if(gid){const ge=applyGoal(gid,parseInt(val('pg-fin'),10),parseFloat(val('pg-pay')));if(ge)return setErr(ge)}
       const a=parseFloat(val('p-sal')),dy=parseInt(val('p-day'),10);const wasCyc=cycOpt(),nD=dy>=1&&dy<=31?dy:25,nN=val('p-next')==='1',fq=val('p-freq')||'m',nO=val('p-cyc')==='1'&&fq==='m';const ce=cycleApply(nD,nN,nO,val('p-keep'));if(ce)return setErr(ce);const per=a>0?a:0,mon=Math.round(per*FREQ_K[fq==='f'||fq==='w'?fq:'m']*100)/100;S.profile.salary=(fq==='m')?{amount:per,day:nD}:{amount:mon,day:nD,per:per,freq:fq};S.profile.salaryNext=nN;S.profile.cycleOpt=nO;if(wasCyc!==S.profile.cycleOpt)setTimeout(()=>toast(S.profile.cycleOpt?'Financial cycle view is on. Your entries and dates are unchanged.':'Calendar months view is on. Your entries and dates are unchanged.'),400);
+      {const sn=val('p-since');if(/^\d{4}-\d{2}$/.test(sn))S.profile.since=sn}
       ui.month=curYM();saveProfile();closeSheet();render();break}
     case 'add-pay':openSheet('choose');break;
     case 'sheet-back2':{const f=ui.sheet&&ui.sheet.from;if(f){ui._back=true;openSheet(f.kind,f.data);if(f.kind==='custom'||f.kind==='credit')setTimeout(creditPrev,0)}break}
