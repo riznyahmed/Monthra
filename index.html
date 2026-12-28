@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-gDNTuE0YLZpRq898040qvpuPiEL5SzHhHzEZPJ0liUc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-LZ217fvn3K5R6BNXWe+7acmyLhZtSHqf0bRYrOhUq28='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1167,7 +1167,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='28.12.2026-20:41 SLST',APP_VERSION_LONG='28 December 2026, 20:41 SLST';
+const APP_VERSION='28.12.2026-21:34 SLST',APP_VERSION_LONG='28 December 2026, 21:34 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1360,10 +1360,28 @@ function extraIncome(m){
   const auto=autoBudget();   /* in automatic mode a planned income item is already inside the budget, so only count what is not linked to the plan */
   return txs(m).filter(x=>x.type==='inc'&&!x.card&&NOT_EXTRA.indexOf(x.cat)<0&&!x.rpid&&!(auto&&x.ref)).reduce((s,x)=>s+x.amt,0);
 }
+/* money received that is not part of the plan (allowance, rent received, a gift, a bonus...). Salary, a seettu payout, money returned to you, refunds and refunds onto a card are not income, and an item of the plan marked as received is already inside the plan. */
+function otherIn(m){return txs(m).filter(x=>x.type==='inc'&&!x.card&&NOT_EXTRA.indexOf(x.cat)<0&&x.cat!=='in_refund'&&!x.rpid&&!x.ref).reduce((s,x)=>s+x.amt,0)}
+/* money you paid back on what you owe (Money owed, Pay). It was never in the plan, so it comes off what is available to spend. */
+function owedPaid(m){return Math.round(txs(m).filter(x=>x.type==='exp'&&!x.card&&(x.rpid||(x.cat==='repay'&&!x.ref))).reduce((s,x)=>s+x.amt,0)*100)/100}
+/* A payment typed in as an ordinary entry in a payment category (card, loan, savings, parents...) is not linked to the plan the way Mark paid is.
+   The part of it that is more than the plan still has unpaid for that kind comes off what is available; the rest is taken to be the planned payment itself, which is already inside the budget. */
+function outsidePay(m){
+  const key='op'+m;if(CY[key]!==undefined)return CY[key];
+  CY[key]=0;
+  const L=txs(m).filter(x=>x.type==='exp'&&!x.ref&&!x.rpid&&!x.card&&!x.xf&&COMMIT.indexOf(x.cat)>-1&&x.cat!=='repay');
+  if(!L.length)return 0;
+  const U={};L.forEach(x=>{U[x.cat]=(U[x.cat]||0)+x.amt});
+  const k=mDiff(curYM(),m),due=dueItems(m),open=(kinds,fx)=>due.filter(d=>kinds.indexOf(d.kind)>-1&&(!fx||fx(d))&&!(d.paid||d.earlier)).reduce((s,d)=>s+d.amt,0);
+  const goalOpen=(P=>(P.goals||[]).reduce((s,g)=>s+Math.max(0,((k>=0&&k<=60)?goalAmt(g,m,k):0)-refTx(m).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0)),0))(S.profile);
+  const room={cc_pay:open(['card']),bnpl:open(['bnpl']),lease:open(['lease']),loan:open(['lease','bnpl']),seettu:open(['seettu']),savings:goalOpen,parents:open(['fixed'],d=>d.i&&d.i.cat==='parents')};
+  let v=0;Object.keys(U).forEach(c=>{v+=Math.max(0,U[c]-(room[c]||0))});
+  return (CY[key]=Math.round(v*100)/100);
+}
 /* what is left (or overspent, as a negative) at the end of a month: it carries into the next one */
 function monthLeft(m){
   const base=budgetFor(m);if(!(base>0)&&!carryRow(m))return 0;
-  return base+extraIncome(m)+carryIn(m)-mstats(m).spent;
+  return base+extraIncome(m)+carryIn(m)-owedPaid(m)-outsidePay(m)-mstats(m).spent;
 }
 /* a month with no transaction yet shows nothing: the months before the plan starts, and the months ahead of the current one */
 function carryRow(m){
@@ -1409,11 +1427,13 @@ function budgetNote(b,m){
   const p=[];
   if(b.extra>0.005)p.push('extra income '+money(b.extra,true));
   if(Math.abs(b.carry)>0.005)p.push((b.carry>=0?'left over from ':'overspent in ')+monthName(addM(m,-1))+' '+money(b.carry,true));
+  if(b.owed>0.005)p.push('money you owed, paid back '+money(-b.owed,true));
+  if(b.outside>0.005)p.push('payments outside your plan '+money(-b.outside,true));
   return p.length?'Monthly budget '+money(b.base)+' · '+p.join(' · ')+'.':'';
 }
 function budgetInfo(m){
   const base=budgetFor(m),st=mstats(m),N=periodDays(m),t=today(),cur=curYM();
-  const cr=base>0||!!carryRow(m),extra=cr?extraIncome(m):0,carry=cr?carryIn(m):0,B=cr?Math.round((base+extra+carry)*100)/100:0;
+  const cr=base>0||!!carryRow(m),extra=cr?extraIncome(m):0,carry=cr?carryIn(m):0,owed=cr?owedPaid(m):0,outside=cr?outsidePay(m):0,B=cr?Math.round((base+extra+carry-owed-outside)*100)/100:0;
   const phase=m<cur?'past':m>cur?'future':'now';
   const day=phase==='now'?dayIdx(m,t):phase==='past'?N:0;
   const left=B-st.spent;
@@ -1428,7 +1448,7 @@ function budgetInfo(m){
   else if(st.spent<=expected){status='On track';tone='good'}
   else if(st.spent<=expected*1.15){status='Slightly ahead of pace';tone='warn'}
   else{status='Spending fast';tone='bad'}
-  return{B,base,extra,carry,st,N,phase,day,left,daysLeft,perDay,expected,status,tone};
+  return{B,base,extra,carry,owed,outside,st,N,phase,day,left,daysLeft,perDay,expected,status,tone};
 }
 function earmarkIds(){const em={};(S.profile.goals||[]).forEach(g=>{if(goalEarmark(g))em[g.id]=1});return em}
 function balance(acc,upTo){let b=acc.opening||0;const em=earmarkIds();allTxRaw().forEach(x=>{if(x.acc===acc.id&&!(x.ref&&em[x.ref])&&(!upTo||x.d<=upTo))b+=x.type==='inc'?x.amt:-x.amt});return b}
@@ -2069,7 +2089,7 @@ function goalPaySheet(g){
 /* ---------- monthly budget: planned against actual ---------- */
 function plannedIncome(m){const P=S.profile,k=mDiff(curYM(),m);if(k>=0&&k<=60)return roadmap()[k].sal;let t=+(P.salary&&P.salary.amount)||0;(P.items||[]).forEach(i=>{if(i.type==='income'&&activeAt(i,m))t+=+i.amount||0});return t}
 function incomeLines(m){
-  const P=S.profile,items=P.items||[],tx=txs(m).filter(x=>x.type==='inc'&&x.cat!=='in_repaid'&&!x.rpid),used={},lines=[],sal=+(P.salary&&P.salary.amount)||0;
+  const P=S.profile,items=P.items||[],tx=txs(m).filter(x=>x.type==='inc'&&!isReturned(x)&&!x.card&&x.cat!=='in_refund'),used={},lines=[],sal=+(P.salary&&P.salary.amount)||0;   /* not money returned to you, not a refund onto a card, not a cash refund: none of those is income */
   if(sal>0){const got=salaryTxs(m);tx.filter(x=>x.cat==='in_salary').forEach(x=>{used[x.id]=1});lines.push({name:'Salary',planned:sal,got:got.reduce((s,x)=>s+x.amt,0)})}
   items.filter(i=>i.type==='income'&&activeAt(i,m)).forEach(i=>{const got=tx.filter(x=>x.ref===i.id&&!used[x.id]);got.forEach(x=>{used[x.id]=1});lines.push({name:i.name,planned:amtAt(i,m),got:got.reduce((s,x)=>s+x.amt,0)})});
   const rest=tx.filter(x=>!used[x.id]&&!(salNext()&&x.cat==='in_salary'));if(rest.length)lines.push({name:'Other income received',planned:0,got:rest.reduce((s,x)=>s+x.amt,0)});
@@ -2115,14 +2135,14 @@ function situation(){
   const P=S.profile,cur=curYM(),vm=ui.month||cur,kk=mDiff(cur,vm),isCur=kk===0,b=budgetInfo(vm),rows=roadmap(),rv=(kk>=0&&kk<=60)?rows[kk]:monthRow(vm),r0=kk<0?rows[0]:rv,
     T=isCur?planTotals():{sal:rv.sal,parts:PART_LIST.map(p=>({n:p[1]==='lease'?lbl('lease'):p[0],t:p[1],v:rv.parts[p[1]]})),commit:rv.commit,free:rv.free,row:rv},bs=balanceSheet(),tgt=targetYM();
   const cards=(P.items||[]).filter(i=>i.type==='card'),cardOwed=r0.owedCards,clearYM=cardOwed>0.5?clearYMOf(rows,null):null;
-  const rp=rpTotals(),why=[],sal=T.sal;let tone='good';
+  const oi=otherIn(vm),fr=T.free+oi,rp=rpTotals(),why=[],sal=T.sal+oi;let tone='good';   /* income received that is not in the plan counts as income */
   const bump=t=>{if(t==='bad')tone='bad';else if(t==='warn'&&tone!=='bad')tone='warn'};
   const add=(t,text)=>{why.push({tone:t,text});bump(t)};
   if(!sal&&!b.B){tone='muted';why.push({tone:'warn',text:'Enter the salary and monthly budget to see what is safe to spend.'})}
   else{
-    if(sal&&T.free<0)add('bad','Fixed payments exceed salary by '+money(-T.free)+(isCur?' this month.':' in '+monthName(vm)+'.'));
-    else if(sal&&T.free<0.1*sal)add('warn','Only '+money(T.free)+' remains after fixed payments'+(isCur?' this month.':' in '+monthName(vm)+'.'));
-    else if(sal)add('good','Fixed payments are '+Math.round(T.commit/sal*100)+'% of income, leaving '+money(T.free)+'.');
+    if(sal&&fr<0)add('bad','Fixed payments exceed income by '+money(-fr)+(isCur?' this month.':' in '+monthName(vm)+'.'));
+    else if(sal&&fr<0.1*sal)add('warn','Only '+money(fr)+' remains after fixed payments'+(isCur?' this month.':' in '+monthName(vm)+'.'));
+    else if(sal)add('good','Fixed payments are '+Math.round(T.commit/sal*100)+'% of income, leaving '+money(fr)+'.');
     if(b.B&&b.st.spent>b.B)add('bad','Spending is '+money(b.st.spent-b.B)+' over '+(isCur?'this month\'s':monthName(vm)+'\'s')+' budget.');
     else if(b.B&&(b.tone==='warn'||b.tone==='bad'))add('warn','Spending is ahead of an even pace for the month.');
     else if(b.B&&b.phase==='now')add('good','Spending is within an even pace for the month.');
@@ -2143,7 +2163,7 @@ function situation(){
   const ls=(P.items||[]).filter(i=>i.type==='lease'||i.type==='bnpl'),lsTerm=ls.reduce((a,i)=>a+termOf(i),0),lsPaid=ls.reduce((a,i)=>a+paidCount(i),0),leaseCleared=lsTerm>0?Math.min(1,lsPaid/lsTerm):null;
   const ring=mkRing(cleared,'the card debt');let lring=mkRing(leaseCleared,'the '+lblLow('lease'));
   const GO='<span class="tgo">›</span>',TB=(v,t)=>'<button type="button" class="tile'+(t?' '+t:'')+'" data-act="tile" data-v="'+v+'" aria-label="Show the details behind this number">';
-  const sn=[];if(b.extra>0.005)sn.push(money(b.extra,true)+' income');if(Math.abs(b.carry)>0.005)sn.push(money(b.carry,true)+' carried over');
+  const sn=[];if(b.extra>0.005)sn.push(money(b.extra,true)+' income');if(Math.abs(b.carry)>0.005)sn.push(money(b.carry,true)+' carried over');if(b.owed>0.005)sn.push(money(-b.owed,true)+' paid back');if(b.outside>0.005)sn.push(money(-b.outside,true)+' other payments');
   const spendNote=sn.length?'<div class="s">Includes '+esc(sn.join(', '))+'</div>':'';
   const spendTile=(b.base>0||b.B>0)?TB('spend')+'<div class="l">Available to spend</div><div class="v num">'+esc(money(Math.max(0,b.left)))+'</div><div class="s">'+(b.daysLeft>0?esc(money(b.perDay))+' a day for '+b.daysLeft+' day'+(b.daysLeft>1?'s':''):'for '+esc(monthName(vm)))+'</div>'+spendNote+GO+'</button>':TB('spend')+'<div class="l">Available to spend</div><div class="v">-</div><div class="s">'+(salaryWait(vm)?'Record your salary for '+esc(monthName(vm)):vm<trackFrom()?'Begins in '+esc(monthName(trackFrom())):'Set salary and budget')+'</div>'+GO+'</button>';
   const leaseEnds=ls.map(endYM).filter(Boolean).sort();
@@ -2154,7 +2174,7 @@ function situation(){
   const bikeTile=TB('bike','tile-ring')+'<div><div class="l">'+esc(lbl('lease'))+' owed</div><div class="v num">'+esc(money((+r0.owedLease||0)+(+r0.owedBnpl||0)))+'</div><div class="s">'+esc(ls.length?(leaseEnds.length?'Last payment '+monthName(leaseEnds[leaseEnds.length-1]):'Monthly payments'):'Add it in My plan')+'</div>'+(ls.length?CL(leaseClr,leaseTotal):'')+GO+'</div>'+lring+'</button>';
   const comTile=TB('bills')+'<div class="l">Fixed payments</div><div class="v num">'+esc(money(T.commit))+'</div><div class="s">'+(sal?Math.round(T.commit/sal*100)+'% of income':'Add salary')+'</div>'+GO+'</button>';
   const nwTile=TB('net')+'<div class="l">Net worth</div><div class="v num" style="color:'+(hasAssets&&bs.net<0?'var(--bad)':'#fff')+'">'+(hasAssets?esc(money(bs.net)):'-')+'</div><div class="s">'+(hasAssets?'What you have minus what you owe':'Add accounts to view')+'</div>'+GO+'</button>';
-  const base=Math.max(T.sal,T.commit,1),seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(T.free>0?[{n:'Left to spend',v:T.free,c:'var(--accent)',t:'free'}]:[]);
+  const base=Math.max(sal,T.commit,1),seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(fr>0?[{n:'Left to spend',v:fr,c:'var(--accent)',t:'free'}]:[]);
   const alloc=sal&&seg.length?'<div class="alloc"><div class="alloc-h">How your monthly income of '+esc(money(sal))+' is used</div>'+segHtml(seg,base,vm)+'</div>':'';
   return '<section class="hero sit t-'+tone+'"><div class="head"><span class="pill '+pill+'"><span class="dot"></span>Financial summary</span><span class="small muted">'+(isCur?'As at '+esc(fmtDate(today())):'Showing '+esc(monthName(vm)))+'</span></div><h2 class="title">'+esc(heads[tone])+'</h2><ul class="why">'+why.map(w=>'<li><span class="nd '+w.tone+'"></span><span>'+esc(w.text)+'</span></li>').join('')+'</ul><div class="tiles">'+spendTile+(planSh('card')?cardTile:'')+(planSh('lease')?bikeTile:'')+comTile+nwTile+'</div>'+alloc+'</section>';
 }
@@ -3048,12 +3068,15 @@ function monthView(vm,k,mr){
   let inH='';
   if(sal>0)inH+='<div class="prow due'+(salGot||salEarly?' done':'')+'"><span class="edit" style="cursor:default"><span class="badge" style="background:var(--accent)">S</span><span class="mid"><span class="t">Salary '+(salGot?'<span class="pill good">Received</span>':salEarly?'<span class="pill muted">Received earlier</span>':'<span class="pill warn">Not received</span>')+'</span><span class="s">'+(salNext()?'Paid on the '+(+P.salary.day||25)+' of '+esc(monthName(addM(vm,-1)))+' for '+esc(monthName(vm)):'Pay day: '+(+P.salary.day||25)+' of the month')+'</span></span><span class="amt num">'+esc(money(sal))+'</span></span><div class="due-b">'+'</div></div>';
   inH+=incs.map(dueRow).join('');
+  /* income received that is not in the plan: listed one by one, so the total above can be checked */
+  const oiL=txs(vm).filter(x=>x.type==='inc'&&!x.card&&NOT_EXTRA.indexOf(x.cat)<0&&x.cat!=='in_refund'&&!x.rpid&&!x.ref).sort((a,b)=>a.d<b.d?-1:1);
+  inH+=oiL.map(x=>'<div class="prow due done"><span class="edit" style="cursor:default"><span class="badge" style="background:var(--accent)">'+esc((x.merchant||catName(x.cat)||'?').slice(0,1).toUpperCase())+'</span><span class="mid"><span class="t">'+esc(x.merchant||catName(x.cat))+' <span class="pill good">Received</span></span><span class="s">'+esc(catName(x.cat))+' · not in your plan · '+esc(fmtDate(x.d))+'</span></span><span class="amt num">'+esc(money(x.amt))+'</span></span><div class="due-b"></div></div>').join('');
   const none=!totalN;
   return '<section class="card"><h2>Payments in '+esc(monthName(vm))+'<span class="sub">'+(totalN?paidN+' of '+totalN+' paid':'nothing due')+'</span></h2>'
     +(totalN?'<div class="bar" role="img" aria-label="'+Math.round(pct)+' percent paid"><i style="width:'+pct+'%;background:var(--accent)"></i></div><div class="small muted" style="margin:6px 0 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Paid '+esc(money(paidA))+' of '+esc(money(totalA))+'</span><span>Still to pay '+esc(money(Math.max(0,totalA-paidA)))+'</span></div>':'')
     +(none?'<div class="empty"><strong>No payments in this month</strong>Add your payments in Edit plan.</div>':rowsH)
     +'<p class="hint" style="margin-top:8px">Each payment starts as unpaid. Press Mark paid only once it has been made. To record a payment paid ahead of time, open All payments and press Mark paid against that month. Press Paid ✓ twice to undo.</p></section>'
-    +((sal>0||incs.length)?'<section class="card"><h2>Money coming in<span class="sub">'+esc(monthName(vm))+'</span></h2>'+inH+'</section>':'');
+    +((sal>0||incs.length||oiL.length)?'<section class="card"><h2>Money coming in<span class="sub">'+esc(monthName(vm))+'</span></h2>'+inH+'</section>':'');
 }
 /* ---------- all payments ---------- */
 function schedView(){
@@ -3097,16 +3120,18 @@ function planTab(){
   const P=S.profile,items=P.items||[],cur=curYM(),vm=ui.month||cur,k=mDiff(cur,vm),by=t=>items.filter(i=>i.type===t),rows=roadmap(),mr=monthRow(vm),tgt=targetYM();
   const cards=by('card'),leases=by('lease'),bn=by('bnpl'),start=P.cardStart||cur;
   const isNow=vm===cur,when=isNow?'This month':monthName(vm);
-  const base=Math.max(mr.sal,mr.commit,1);
+  /* income you received that is not in the plan (an allowance, rent received, a gift...) is part of your income for the month */
+  const oi=otherIn(vm),incT=mr.sal+oi,freeT=mr.free+oi,base=Math.max(incT,mr.commit,1);
   const T={parts:PART_LIST.map(p=>({n:p[1]==='lease'?lbl('lease'):p[0],t:p[1],v:mr.parts[p[1]]}))};
-  const seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(mr.free>0?[{n:'Left to spend',v:mr.free,c:'var(--accent)',t:'free'}]:[]);
-  const line=!mr.sal?'Add your salary to see what is left after your payments.':mr.free>=0?(isNow?'This month':esc(monthName(vm)))+' payments leave <strong class="big num">'+money(mr.free)+'</strong> available to spend.':(isNow?'This month':'In '+esc(monthName(vm))+',')+' your payments are <strong class="big num">'+money(-mr.free)+'</strong> more than your income.';
-  const due=dueItems(vm),pays=due.filter(d=>d.kind!=='income'),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0);
+  const seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(freeT>0?[{n:'Left to spend',v:freeT,c:'var(--accent)',t:'free'}]:[]);
+  const line=!incT?'Add your salary to see what is left after your payments.':freeT>=0?(isNow?'This month':esc(monthName(vm)))+' payments leave <strong class="big num">'+money(freeT)+'</strong> available to spend.':(isNow?'This month':'In '+esc(monthName(vm))+',')+' your payments are <strong class="big num">'+money(-freeT)+'</strong> more than your income.';
+  /* "Paid so far" counts the savings goals too, because "All payments" does */
+  const due=dueItems(vm),pays=due.filter(d=>d.kind!=='income'),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+(P.goals||[]).reduce((s,g)=>{const pl=(k>=0&&k<=60)?goalAmt(g,vm,k):0,gt=refTx(vm).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0);return s+Math.min(gt,pl)},0);
   const note0=k<0?'<p class="hint" style="margin:6px 0 0">This month has passed. It shows what was planned and what you marked as paid.</p>':k>60?'<p class="hint" style="margin:6px 0 0">This month is more than five years ahead, so only your fixed payments are shown.</p>':'';
   const note=(cycOn()?cycPlanNote(vm):'')+note0;
   const credNote=cards.map(i=>({i,c:cardCredit(i)})).filter(x=>x.c>0.005).map(x=>'<p class="hint" style="margin:6px 0 0"><b>Credit with '+esc(itTitle(x.i))+':</b> you have a credit of '+esc(money(x.c))+' with this card (paid or refunded more than you owed). It shows as 0 owed and is used up by your next purchases on it. Check it against your card statement.</p>').join('');
   const hero='<section class="hero"><p class="hero-line">'+line+'</p>'
-    +'<div class="kpis"><div class="kpi"><div class="l">Income</div><div class="v num">'+money(mr.sal)+'</div></div><div class="kpi"><div class="l">All payments</div><div class="v num">'+money(mr.commit)+'</div></div><div class="kpi"><div class="l">Left to spend</div><div class="v num">'+money(mr.free)+'</div></div><div class="kpi"><div class="l">Paid so far</div><div class="v num">'+money(paidA)+'</div></div></div>'
+    +'<div class="kpis"><div class="kpi"><div class="l">Income</div><div class="v num">'+money(incT)+'</div></div><div class="kpi"><div class="l">All payments</div><div class="v num">'+money(mr.commit)+'</div></div><div class="kpi"><div class="l">Left to spend</div><div class="v num">'+money(freeT)+'</div></div><div class="kpi"><div class="l">Paid so far</div><div class="v num">'+money(paidA)+'</div></div></div>'
     +(seg.length?segHtml(seg,base,vm):'')
     +note+credNote+'<div class="btns" style="justify-content:flex-start"><button class="btn" data-act="add-pay">+ Add a payment</button><button class="btn ghost" data-act="plan-settings">Salary and pay-off plan</button><button class="btn ghost" data-act="customize">Customize my plan</button></div></section>';
   const views=[['month',when],['sched','All payments'],['road','Month by month'],['edit','Edit plan']];
@@ -4159,7 +4184,8 @@ function segSheet(t,m){
   const pl=PART_LIST.find(x=>x[1]===t),name=t==='free'?'Left to spend':(t==='lease'?lbl('lease'):(pl?pl[0]:'Details'));
   let body='';
   if(t==='free'){
-    body=R('Income for '+monthName(m),M(mr.sal))+R('All payments','- '+M(mr.commit))+R('Left to spend',M(mr.free),'tot'+(mr.free<0?' bad':''));
+    const oi=otherIn(m),fr=mr.free+oi;
+    body=R('Income for '+monthName(m)+' (salary and planned income)',M(mr.sal))+(oi>0.005?R('Other income received','+ '+M(oi),'','Not in your plan, for example an allowance or rent received'):'')+R('All payments','- '+M(mr.commit))+R('Left to spend',M(fr),'tot'+(fr<0?' bad':''));
   }else{
     let list=[];
     if(t==='goal')(P.goals||[]).forEach(g=>{const v=(k>=0&&k<=60)?goalAmt(g,m,k):0;if(v>0.005)list.push({n:g.name,v,s:'Savings goal'})});
@@ -4186,11 +4212,13 @@ function tileSheet(d){
       body=(auto?R('Income for '+monthName(cur),m(T.sal))+R('Bills and payments','- '+m(T.commit),'','Everything in Fixed payments')+R('Monthly budget (what is left)',m(b.base),'tot'):R('Monthly budget (the amount you typed)',m(b.base),'tot'))
         +(b.extra>0.005?R('Income you added','+ '+m(b.extra),'','Extra income recorded this month, not counting your salary'):'')
         +(Math.abs(b.carry)>0.005?R(b.carry>=0?'Left over from '+monthName(addM(cur,-1)):'Overspent in '+monthName(addM(cur,-1)),(b.carry>=0?'+ ':'- ')+m(Math.abs(b.carry)),'','Carried into this month automatically'):'')
+        +(b.owed>0.005?R('Money you owed, paid back','- '+m(b.owed),'','Payments you made in Money owed this month'):'')
+        +(b.outside>0.005?R('Other payments outside your plan','- '+m(b.outside),'','Card, loan, savings or support payments you typed in as ordinary entries, beyond what your plan still had unpaid'):'')
         +R('Spent so far','- '+m(b.st.spent),'','Everyday spending you recorded')
         +R('Available to spend',m(b.left),'tot'+(b.left<0?' bad':''))
         +(b.daysLeft>0?SEC('Per day')+R('Days left this month',String(b.daysLeft))+R('You can spend about',m(b.perDay)+' a day'):'');
     }
-    hint='Everyday spending means food, travel, shopping and other things you record in Transactions. Your bills and payments are already taken out, so they are not counted again here. Income you add, and money left over from last month, are added to what you can spend.';
+    hint='Everyday spending means food, travel, shopping and other things you record in Transactions. Your bills and payments are already taken out, so they are not counted again here. Income you add, and money left over from last month, are added to what you can spend. Money you pay back on what you owe (Money owed, Pay) is taken off, because it was not in your plan.';
     btn=go('budget','Open Budget');
   }else if(d.v==='cards'){
     const cards=(P.items||[]).filter(i=>i.type==='card'),tgt=targetYM(),cy=clearYMOf(rows,null);
