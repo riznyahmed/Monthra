@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-Ga4Vgs0XuHIO225FamzaLhA4USnb24If3OhfDR3oHks='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-LR2WuVwPmiNlHAKP7nw38UfqUX97FaXjgdHr2YT8qKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,7 +46,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Theme: deep teal (main) with a small gold touch, on a clean cool-white base. Green = money in, amber = tight, red = over. */
+/* Base colours (deep teal with a small gold touch, cool-white base); the app always switches one of the four Futuristic sets on over them. Green = money in, amber = tight, red = over. */
 :root{
   --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --bg:#F3F7F8; --surface:#FFFFFF; --surface2:#E9F1F2; --ink:#16262B; --muted:#52666C; --line:#DCE7E8;
@@ -78,16 +78,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
   --k0:#62C277; --k1:#F29B66; --k2:#6AAEE8; --k3:#B093EC; --k4:#EE7DB4; --k5:#DDB94A; --k6:#EE857F; --k7:#4CC4B8; --k8:#B09C85; --k9:#8DA0F5; --k10:#E39AC0; --k11:#5CC2B5; --k12:#E0955F; --k13:#9FB1D8; --k14:#A3B0A6;
   color-scheme:dark}
-/* optional accent colours (Appearance). The default teal needs no rule. Neutral colours and the green / amber / red meanings never change. */
-:root[data-palette="ocean"]{--brand:#1D5FB5;--brand-ink:#164A8F;--brand-soft:#DEEAFB;--on-brand:#FFFFFF;--hero-a:#0E3A73;--hero-b:#124A8E;--hero-c:#1A5BA6;--brand-rgb:29,95,181;}
-:root[data-palette="ocean"][data-theme="dark"]{--brand:#6FA8FF;--brand-ink:#A9CBFF;--brand-soft:#14294A;--on-brand:#06203F;--hero-a:#123F7A;--hero-b:#17508F;--hero-c:#1E62A8;--brand-rgb:23,80,143;}
-@media (prefers-color-scheme:dark){:root[data-palette="ocean"]:not([data-theme="light"]):not([data-theme="dark"]){--brand:#6FA8FF;--brand-ink:#A9CBFF;--brand-soft:#14294A;--on-brand:#06203F;--hero-a:#123F7A;--hero-b:#17508F;--hero-c:#1E62A8;--brand-rgb:23,80,143;}}
-:root[data-palette="plum"]{--brand:#7B3FA0;--brand-ink:#5E2D7C;--brand-soft:#F0E4F7;--on-brand:#FFFFFF;--hero-a:#4A1D66;--hero-b:#5E2A7E;--hero-c:#74389A;--brand-rgb:123,63,160;}
-:root[data-palette="plum"][data-theme="dark"]{--brand:#C79BE8;--brand-ink:#E2C6F5;--brand-soft:#2E1A3A;--on-brand:#2A103B;--hero-a:#4A2A66;--hero-b:#5A3679;--hero-c:#6C428E;--brand-rgb:90,54,121;}
-@media (prefers-color-scheme:dark){:root[data-palette="plum"]:not([data-theme="light"]):not([data-theme="dark"]){--brand:#C79BE8;--brand-ink:#E2C6F5;--brand-soft:#2E1A3A;--on-brand:#2A103B;--hero-a:#4A2A66;--hero-b:#5A3679;--hero-c:#6C428E;--brand-rgb:90,54,121;}}
-:root[data-palette="graphite"]{--brand:#43566B;--brand-ink:#2F3F51;--brand-soft:#E3E9EF;--on-brand:#FFFFFF;--hero-a:#25313F;--hero-b:#2F3E50;--hero-c:#3A4C61;--brand-rgb:67,86,107;}
-:root[data-palette="graphite"][data-theme="dark"]{--brand:#9FB6CE;--brand-ink:#C8D8E8;--brand-soft:#1C2A38;--on-brand:#0F1B28;--hero-a:#2A3A4D;--hero-b:#344760;--hero-c:#3F5673;--brand-rgb:52,71,96;}
-@media (prefers-color-scheme:dark){:root[data-palette="graphite"]:not([data-theme="light"]):not([data-theme="dark"]){--brand:#9FB6CE;--brand-ink:#C8D8E8;--brand-soft:#1C2A38;--on-brand:#0F1B28;--hero-a:#2A3A4D;--hero-b:#344760;--hero-c:#3F5673;--brand-rgb:52,71,96;}}
+/* optional accent colours (Appearance). Cyber Noir is the default and is switched on by script; the plain colours at the top of the sheet are only the starting values. Neutral colours and the green / amber / red meanings never change. */
 .news{margin:6px 0 10px;padding-left:20px;display:grid;gap:8px}
 .pals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pal{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;text-align:left}
@@ -494,6 +485,8 @@ button,.btn,.iconbtn,.bn,.nav-i{touch-action:manipulation}
   .top h1{font-size:22px}
   .top .sub{font-size:12.5px}
   .iconbtn{min-width:44px;min-height:44px}
+  @media(max-width:400px){.top-r{gap:2px}.top-r .iconbtn{min-width:40px;min-height:40px;width:40px}.top h1{font-size:19px}}
+  @media(max-width:340px){.top h1{font-size:17px}}
   .btn.small{min-height:38px}
   .nav-i,.more-i{min-height:46px}
   input,select,textarea{font-size:16px}
@@ -839,13 +832,11 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-
 :root[data-palette="aurora"][data-theme="dark"]{--bg:#0A0C1C;--surface:#141836;--surface2:#1C2147;--ink:#EEF0FF;--muted:#A4A9D0;--line:#2B3263;--brand:#9BA8FF;--brand-ink:#C3CBFF;--brand-soft:#1F2452;--on-brand:#0B0F33;--brand-rgb:60,66,160;--gold:#5EEAD4;--gold-ink:#8BF2E2;--hero-a:#1B1F6B;--hero-b:#3B2A8C;--hero-c:#0F6E8F;--hb:#5EEAD4;--hb-ink:#B8F8EE;--hb-soft:rgba(94,234,212,.2);--hb-on:#042A24;--shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px -12px rgba(0,0,0,.7);--fxh:155,168,255;--fxb:rgba(155,168,255,0.22);--fxg:rgba(155,168,255,0.34);--fxbg:rgba(155,168,255,0.11)}
 @media (prefers-color-scheme:dark){:root[data-palette="aurora"]:not([data-theme="light"]):not([data-theme="dark"]){--bg:#0A0C1C;--surface:#141836;--surface2:#1C2147;--ink:#EEF0FF;--muted:#A4A9D0;--line:#2B3263;--brand:#9BA8FF;--brand-ink:#C3CBFF;--brand-soft:#1F2452;--on-brand:#0B0F33;--brand-rgb:60,66,160;--gold:#5EEAD4;--gold-ink:#8BF2E2;--hero-a:#1B1F6B;--hero-b:#3B2A8C;--hero-c:#0F6E8F;--hb:#5EEAD4;--hb-ink:#B8F8EE;--hb-soft:rgba(94,234,212,.2);--hb-on:#042A24;--shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px -12px rgba(0,0,0,.7);--fxh:155,168,255;--fxb:rgba(155,168,255,0.22);--fxg:rgba(155,168,255,0.34);--fxbg:rgba(155,168,255,0.11)}}
 /* shared finishing touches for the four futuristic palettes: thin glowing hairlines, a faint grid on the hero card, soft top glow */
-:root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) body{background-image:radial-gradient(900px 360px at 50% -140px,var(--fxbg),transparent 72%);background-repeat:no-repeat}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .card{border-color:var(--fxb)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .hero{border-color:rgba(var(--fxh),.38);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 48px -24px rgba(var(--fxh),.45)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .hero::before{background:linear-gradient(90deg,transparent,rgba(var(--fxh),.95),transparent)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .hero::after{background:radial-gradient(460px 220px at 100% 0,rgba(var(--fxh),.22),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 26px)}
 :root[data-palette="aurora"] .hero::after{background:radial-gradient(460px 220px at 100% 0,rgba(155,168,255,.26),transparent 70%),radial-gradient(380px 200px at 0 100%,rgba(94,234,212,.20),transparent 70%)}
-:root[data-palette="aurora"] body{background-image:radial-gradient(760px 340px at 20% -140px,rgba(155,168,255,.13),transparent 70%),radial-gradient(700px 320px at 85% -120px,rgba(94,234,212,.09),transparent 70%)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .tile{border-color:rgba(var(--fxh),.22)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .tag{border-color:var(--fxb)}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) .btn:not(.ghost):not(.danger){box-shadow:0 6px 16px -8px var(--fxg)}
@@ -854,6 +845,75 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 :root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) ::selection{background:var(--brand-soft);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){:root:is([data-palette="cybernoir"],[data-palette="cyberburgundy"],[data-palette="matrix"],[data-palette="aurora"]) *{transition-duration:.01ms!important}}
+
+/* ---------- Final design layer (28.12.2026), appearance only. For the four Futuristic palettes (the only palettes).
+   Static CSS: no script, no animation, no blur, no image. Each palette has its own subtle background that is strongest at the page edges and fades
+   out toward the middle, where the figures are. Green = money in, amber = tight, red = a problem never change with the palette. ---------- */
+:root[data-palette]{--cardfx:none;--ga:.14;--gb:.24}
+:root[data-palette][data-theme="dark"]{--cardfx:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 60%);--ga:.12;--gb:.26}
+@media (prefers-color-scheme:dark){:root[data-palette]:not([data-theme="light"]):not([data-theme="dark"]){--cardfx:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 60%);--ga:.12;--gb:.26}}
+/* colours of each background (grid lines gx, glows g1 and g2) */
+:root[data-palette="cybernoir"]{--gx:10,111,134;--g1:63,208,232;--g2:157,140,255}
+:root[data-palette="cybernoir"][data-theme="dark"]{--gx:63,208,232;--g1:63,208,232;--g2:157,140,255}
+:root[data-palette="cyberburgundy"]{--gx:140,29,74;--g1:255,125,166;--g2:95,227,234}
+:root[data-palette="cyberburgundy"][data-theme="dark"]{--gx:255,125,166;--g1:255,125,166;--g2:95,227,234}
+:root[data-palette="matrix"]{--gx:10,122,82;--g1:52,224,161;--g2:200,245,98}
+:root[data-palette="matrix"][data-theme="dark"]{--gx:52,224,161;--g1:52,224,161;--g2:200,245,98}
+:root[data-palette="aurora"]{--gx:74,69,201;--g1:155,168,255;--g2:94,234,212;--g3:255,150,215}
+:root[data-palette="aurora"][data-theme="dark"]{--gx:155,168,255;--g1:155,168,255;--g2:94,234,212;--g3:255,150,215}
+@media (prefers-color-scheme:dark){
+:root[data-palette="cybernoir"]:not([data-theme="light"]):not([data-theme="dark"]){--gx:63,208,232}
+:root[data-palette="cyberburgundy"]:not([data-theme="light"]):not([data-theme="dark"]){--gx:255,125,166}
+:root[data-palette="matrix"]:not([data-theme="light"]):not([data-theme="dark"]){--gx:52,224,161}
+:root[data-palette="aurora"]:not([data-theme="light"]):not([data-theme="dark"]){--gx:155,168,255}}
+/* one background per palette (a veil of the page colour fades the pattern toward the middle) */
+:root[data-palette="cybernoir"]{--bgfx:radial-gradient(ellipse 62% 56% at 50% 46%,var(--bg) 14%,transparent 100%) 0 0/100% 100% no-repeat,radial-gradient(720px 420px at 100% 0,rgba(var(--g1),var(--gb)),transparent 70%) 0 0/100% 100% no-repeat,radial-gradient(620px 380px at 0 100%,rgba(var(--g2),calc(var(--gb) * .7)),transparent 70%) 0 0/100% 100% no-repeat,linear-gradient(rgba(var(--gx),var(--ga)) 1px,transparent 1px) 0 0/44px 44px repeat,linear-gradient(90deg,rgba(var(--gx),var(--ga)) 1px,transparent 1px) 0 0/44px 44px repeat,var(--bg)}
+:root[data-palette="cyberburgundy"]{--bgfx:radial-gradient(ellipse 62% 56% at 50% 46%,var(--bg) 14%,transparent 100%) 0 0/100% 100% no-repeat,radial-gradient(760px 440px at 0 0,rgba(var(--g1),var(--gb)),transparent 70%) 0 0/100% 100% no-repeat,radial-gradient(560px 360px at 100% 100%,rgba(var(--g2),calc(var(--gb) * .55)),transparent 70%) 0 0/100% 100% no-repeat,linear-gradient(rgba(var(--gx),var(--ga)) 1px,transparent 1px) 0 0/60px 60px repeat,linear-gradient(90deg,rgba(var(--gx),var(--ga)) 1px,transparent 1px) 0 0/60px 60px repeat,var(--bg)}
+:root[data-palette="matrix"]{--bgfx:radial-gradient(ellipse 62% 56% at 50% 46%,var(--bg) 14%,transparent 100%) 0 0/100% 100% no-repeat,radial-gradient(700px 400px at 100% 100%,rgba(var(--g1),var(--gb)),transparent 70%) 0 0/100% 100% no-repeat,radial-gradient(circle,rgba(var(--gx),calc(var(--ga) * 2.4)) 1px,transparent 1.7px) 0 0/22px 22px repeat,linear-gradient(rgba(var(--gx),calc(var(--ga) * .6)) 1px,transparent 1px) 0 0/88px 88px repeat,linear-gradient(90deg,rgba(var(--gx),calc(var(--ga) * .6)) 1px,transparent 1px) 0 0/88px 88px repeat,var(--bg)}
+:root[data-palette="aurora"]{--bgfx:radial-gradient(ellipse 60% 54% at 50% 46%,var(--bg) 12%,transparent 100%) 0 0/100% 100% no-repeat,radial-gradient(820px 460px at 0 0,rgba(var(--g1),calc(var(--gb) * 1.3)),transparent 68%) 0 0/100% 100% no-repeat,radial-gradient(700px 420px at 100% 6%,rgba(var(--g3),calc(var(--gb) * .7)),transparent 68%) 0 0/100% 100% no-repeat,radial-gradient(900px 480px at 80% 100%,rgba(var(--g2),calc(var(--gb) * 1.1)),transparent 68%) 0 0/100% 100% no-repeat,linear-gradient(115deg,transparent 34%,rgba(var(--g1),.07) 50%,transparent 66%) 0 0/100% 100% no-repeat,var(--bg)}
+:root[data-palette] body{background:var(--bgfx);background-attachment:fixed}
+@media print{:root[data-palette] body{background:#fff}}
+
+/* hero card: each palette its own pattern on the big coloured card (figures stay on a clear gradient) */
+:root[data-palette="matrix"] .hero::after{background:radial-gradient(460px 220px at 100% 0,rgba(var(--fxh),.22),transparent 70%),radial-gradient(circle,rgba(255,255,255,.11) 1px,transparent 1.7px) 0 0/18px 18px repeat}
+:root[data-palette="cyberburgundy"] .hero::after{background:radial-gradient(460px 220px at 100% 0,rgba(var(--fxh),.24),transparent 70%),radial-gradient(380px 190px at 0 100%,rgba(95,227,234,.16),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 26px)}
+:root[data-palette] .hero{border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 -1px 0 rgba(0,0,0,.18) inset,0 24px 48px -24px rgba(var(--fxh),.45)}
+:root[data-palette] .big{text-shadow:0 1px 0 rgba(0,0,0,.12)}
+
+/* cards: even radius, a faint glass sheen in dark mode, theme-coloured hairline */
+:root[data-palette] .card{border-radius:18px;background-image:var(--cardfx)}
+:root[data-palette][data-theme="dark"] .card,:root[data-palette][data-theme="dark"] .panel{box-shadow:0 1px 0 rgba(255,255,255,.04) inset,var(--shadow)}
+
+/* sidebar: glowing pill for the current page, soft theme-coloured hover */
+:root[data-palette] .nav-i:hover{background:rgba(var(--fxh),.09)}
+:root[data-palette] .nav-i[aria-current="page"]{position:relative;box-shadow:inset 0 0 0 1px rgba(var(--fxh),.26)}
+:root[data-palette] .nav-i[aria-current="page"]::before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:var(--gold);box-shadow:0 0 10px rgba(var(--fxh),.75)}
+:root[data-palette] .side{border-right-color:var(--fxb)}
+
+/* phone bottom bar: clear current page, glowing add button */
+:root[data-palette] .bottom{border-top-color:var(--fxb)}
+:root[data-palette] .bn[aria-current="page"] .ico{filter:drop-shadow(0 0 6px rgba(var(--fxh),.6))}
+:root[data-palette] .bn.add{background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 60%);box-shadow:0 0 0 5px rgba(var(--fxh),.14),0 10px 22px -8px var(--fxg)}
+
+/* buttons: hover, pressed, disabled and keyboard focus look the same everywhere */
+:root[data-palette] .btn.ghost,:root[data-palette] .iconbtn{border-color:var(--fxb)}
+:root[data-palette] .btn.ghost:hover,:root[data-palette] .iconbtn:hover{border-color:rgba(var(--fxh),.5)}
+:root[data-palette] .btn:active,:root[data-palette] .iconbtn:active{filter:brightness(.95);transform:translateY(1px)}
+:root[data-palette] .btn:disabled,:root[data-palette] .btn[disabled],:root[data-palette] .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;filter:saturate(.5);box-shadow:none;transform:none}
+:root[data-palette] .btn:focus-visible,:root[data-palette] .iconbtn:focus-visible,:root[data-palette] .nav-i:focus-visible,:root[data-palette] .bn:focus-visible,:root[data-palette] .more-i:focus-visible,:root[data-palette] .pal:focus-visible{outline:2px solid var(--brand);outline-offset:2px;box-shadow:0 0 0 6px rgba(var(--fxh),.22)}
+
+/* forms: borders strong enough to see (3:1 against the field), a soft tinted field, a visible focus ring */
+:root[data-palette] input,:root[data-palette] select,:root[data-palette] textarea{border-color:color-mix(in srgb,var(--muted) 66%,var(--line));background-color:color-mix(in srgb,var(--surface2) 55%,var(--surface))}
+:root[data-palette] input:focus,:root[data-palette] select:focus,:root[data-palette] textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(var(--fxh),.2)}
+:root[data-palette] input::placeholder,:root[data-palette] textarea::placeholder{color:var(--muted);opacity:1}
+:root[data-palette] .field label{color:var(--muted);font-weight:700}
+
+/* dialogs */
+:root[data-palette] .panel{border-color:var(--fxb);background-image:linear-gradient(180deg,rgba(var(--fxh),.07),rgba(var(--fxh),0) 110px)}
+
+/* typography: figures line up, and the smallest labels are no smaller than 11px */
+:root[data-palette] table td,:root[data-palette] table th,:root[data-palette] .v,:root[data-palette] .big,:root[data-palette] .num{font-variant-numeric:tabular-nums}
+:root[data-palette] .tile .l,:root[data-palette] .kpi .l,:root[data-palette] .tag,:root[data-palette] table.st.bt th,:root[data-palette] .bt th,:root[data-palette] .bt .pill,:root[data-palette] table.rm td::before{font-size:11px}
 </style>
 <script>
 if(window.top!==window.self){document.documentElement.style.display='none'}
@@ -1099,7 +1159,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='27.12.2026-19:00 SLST',APP_VERSION_LONG='27 December 2026, 19:00 SLST';
+const APP_VERSION='28.12.2026-13:21 SLST',APP_VERSION_LONG='28 December 2026, 13:21 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1282,8 +1342,9 @@ function monthBlank(m){
 function blankMonthCard(m){
   const c=curYM(),before=m<c;
   return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">'+esc(monthName(m))+'<span class="sub">nothing here yet</span></h2><p class="hint" style="margin:0">'
-    +(before?'Your plan begins in '+esc(monthName(c))+', so '+esc(monthName(m))+' is left empty.':esc(monthName(m))+' will show once you record a transaction in it.')
-    +' To look ahead, open My plan and choose Month by month.</p><div><button class="btn" data-act="go-month" data-m="'+esc(c)+'">Go to '+esc(monthName(c))+'</button></div></section>';
+    +(before?'Your plan begins in '+esc(monthName(c))+', so '+esc(monthName(m))+' is left empty. To look ahead, open My plan and choose Month by month.'
+      :esc(monthName(m))+' will show once you record a transaction in it. To look ahead, record your '+esc(monthName(m).split(' ')[0])+' month salary or add any transaction using the + icon.')
+    +'</p><div>'+(before?'<button class="btn" data-act="go-month" data-m="'+esc(c)+'">Go to '+esc(monthName(c))+'</button>':'<button class="btn" data-act="plan-settings">Salary and pay-off plan</button>')+'</div></section>';
 }
 /* carry over: the money left at the end of a month moves into the next month when you press the button; an overspend always moves on */
 function carryHtml(m){
@@ -1638,7 +1699,7 @@ function topbar(){
   const pg=PAGE[ui.tab]||['Monthra',''];
   const month=showMonth?'<div class="month"><button class="iconbtn" data-act="month-prev" aria-label="Previous month">‹</button><span class="label">'+esc(monthName(ui.month))+'</span>'+'<button class="iconbtn" data-act="month-next" aria-label="Next month">›</button>'+(ui.month===curYM()?'<span class="tag">This month</span>':'')+'</div>':'';
   const ov=ui.tab==='overview';
-  return '<header class="top"><div class="top-l"><div>'+(ov?'<div class="brand top-brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span></div>':'')+'<div'+(ov?' class="ov-ttl"':'')+'><h1>'+pg[0]+'</h1><p class="sub">'+pg[1]+'</p></div></div>'+month+'</div><div class="top-r"><button class="btn ghost hide-sm srch" data-act="cmd" title="Search pages and actions (Ctrl K)">'+ico('search',16)+'<span>Search</span><kbd>Ctrl K</kbd></button><button class="iconbtn show-sm" data-act="cmd" aria-label="Search" title="Search">'+ico('search',18)+'</button>'+(cloudOn()&&cloudSess()&&userName()&&!isGuest()?'<button class="iconbtn" data-act="refresh-now" aria-label="Refresh from your online account" title="Refresh from your online account">'+ico('refresh',18)+'</button>':'')+'<button class="btn" data-act="add">'+ico('plus',16)+'<span>Add</span></button><button class="btn ghost hide-sm" data-act="tab" data-v="statement">'+ico('doc',16)+'<span>Statement</span></button><button class="iconbtn" data-act="privacy" aria-label="Hide or show amounts" title="Hide or show amounts" aria-pressed="'+!!(ui.theme&&ui.theme.priv)+'">'+ico((ui.theme&&ui.theme.priv)?'eyeoff':'eye',18)+'</button><button class="iconbtn hide-sm" data-act="theme" aria-label="Colours and theme" title="Colours and theme">'+ico('palette',18)+'</button><button class="iconbtn hide-sm" data-act="settings" aria-label="Budget and limits" title="Budget and limits">'+ico('gear',18)+'</button></div></header>';
+  return '<header class="top"><div class="top-l"><div>'+(ov?'<div class="brand top-brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span></div>':'')+'<div'+(ov?' class="ov-ttl"':'')+'><h1>'+pg[0]+'</h1><p class="sub">'+pg[1]+'</p></div></div>'+month+'</div><div class="top-r"><button class="btn ghost hide-sm srch" data-act="cmd" title="Search pages and actions (Ctrl K)">'+ico('search',16)+'<span>Search</span><kbd>Ctrl K</kbd></button><button class="iconbtn show-sm" data-act="cmd" aria-label="Search" title="Search">'+ico('search',18)+'</button>'+(cloudOn()&&cloudSess()&&userName()&&!isGuest()?'<button class="iconbtn" data-act="refresh-now" aria-label="Refresh from your online account" title="Refresh from your online account">'+ico('refresh',18)+'</button>':'')+'<button class="btn" data-act="add">'+ico('plus',16)+'<span>Add</span></button><button class="btn ghost hide-sm" data-act="tab" data-v="statement">'+ico('doc',16)+'<span>Statement</span></button><button class="iconbtn" data-act="privacy" aria-label="Hide or show amounts" title="Hide or show amounts" aria-pressed="'+!!(ui.theme&&ui.theme.priv)+'">'+ico((ui.theme&&ui.theme.priv)?'eyeoff':'eye',18)+'</button><button class="iconbtn" data-act="theme" aria-label="Colours and theme" title="Colours and theme">'+ico('palette',18)+'</button><button class="iconbtn hide-sm" data-act="settings" aria-label="Budget and limits" title="Budget and limits">'+ico('gear',18)+'</button></div></header>';
 }
 function bottomNav(){
   const it=(v,l,ic)=>'<button class="bn" data-act="tab" data-v="'+v+'"'+(ui.tab===v?' aria-current="page"':'')+'>'+ico(ic,22)+'<span>'+l+'</span></button>';
@@ -1663,28 +1724,28 @@ function moreSheet(){
    +'<button class="more-search" data-act="cmd">'+ico('search',18)+'<span>Search pages and actions</span></button>'
    +grp('Money',tab('budget','Budget','budget')+(navShow('goals')?tab('goals','Savings goals','goals'):'')+(navShow('rp')?tab('rp','Money owed','swap'):'')+(navShow('subs')?tab('subs','Subscriptions','repeat'):'')+(navShow('accounts')?tab('accounts','Bank accounts','bank'):'')+(toolsHidden()?row('data-act="tools-show"','plus','Show more tools','Savings goals, money owed, subscriptions, bank accounts'):toolsShown()?row('data-act="tools-hide"','minus','Show fewer tools','Hide the ones you are not using'):''))
    +grp('Reports',tab('statement','Statement','doc')+tab('fx','Currency converter','globe')+tab('terms','Word meanings','book'))
-   +grp('Settings and data',row('data-act="settings"','gear','Budget and limits','Your monthly budget and spending limits per category')+row('data-act="data"','doc','Backup and data',lastBackupText())+row('data-act="theme"','palette','Appearance','Light or dark, text size')+row('data-act="help"','help','How to use'))    +grp('Account',acct)
+   +grp('Settings and data',row('data-act="settings"','gear','Budget and limits','Your monthly budget and spending limits per category')+row('data-act="data"','doc','Backup and data',lastBackupText())+row('data-act="help"','help','How to use'))    +grp('Account',acct)
    +'<p class="foot ver-more"><strong>'+esc(verLine())+'</strong><br>'+esc(byLine)+'<br>Latest update: '+esc(APP_VERSION_LONG)+'</p>'
    +'</div>';
 }
 /* accent colours: id, name and three sample colours for the picker */
-const PALS=[['teal','Deep teal','#0E7C86','#0A5C64','#B8860B'],['ocean','Ocean blue','#1D5FB5','#124A8E','#B8860B'],['plum','Plum','#7B3FA0','#5E2A7E','#B8860B'],['graphite','Graphite','#43566B','#2F3E50','#B8860B'],['cybernoir','Cyber Noir','#3FD0E8','#0F3550','#9D8CFF'],['cyberburgundy','Cyber Burgundy','#FF7DA6','#62143A','#5FE3EA'],['matrix','Matrix Emerald','#34E0A1','#07402C','#C8F562'],['aurora','Aurora Glass','#9BA8FF','#3B2A8C','#5EEAD4']],PAL_IDS=PALS.map(p=>p[0]);
+const PALS=[['cybernoir','Cyber Noir','#3FD0E8','#0F3550','#9D8CFF'],['cyberburgundy','Cyber Burgundy','#FF7DA6','#62143A','#5FE3EA'],['matrix','Matrix Emerald','#34E0A1','#07402C','#C8F562'],['aurora','Aurora Glass','#9BA8FF','#3B2A8C','#5EEAD4']],PAL_IDS=PALS.map(p=>p[0]);
 function loadTheme(){
-  try{const t=JSON.parse(localStorage.getItem('monthra-theme')||'null');if(t){return{palette:PAL_IDS.indexOf(t.palette)>-1?t.palette:'teal',mode:['auto','light','dark'].indexOf(t.mode)>-1?t.mode:'light',size:['compact','large'].indexOf(t.size)>-1?t.size:'normal',priv:!!t.priv}}}catch(e){}
-  return{palette:'teal',mode:'light',size:'normal',priv:false};
+  try{const t=JSON.parse(localStorage.getItem('monthra-theme')||'null');if(t){return{palette:PAL_IDS.indexOf(t.palette)>-1?t.palette:'cybernoir',mode:['auto','light','dark'].indexOf(t.mode)>-1?t.mode:'light',size:['compact','large'].indexOf(t.size)>-1?t.size:'normal',priv:!!t.priv}}}catch(e){}
+  return{palette:'cybernoir',mode:'light',size:'normal',priv:false};
 }
 function saveTheme(){try{localStorage.setItem('monthra-theme',JSON.stringify(ui.theme))}catch(e){}}
 function applyTheme(){
-  const r=document.documentElement,t=ui.theme||{palette:'teal',mode:'light'};
+  const r=document.documentElement,t=ui.theme||{palette:'cybernoir',mode:'light'};
   if(t.mode==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t.mode);
-  if(t.palette&&t.palette!=='teal'&&PAL_IDS.indexOf(t.palette)>-1)r.setAttribute('data-palette',t.palette);else r.removeAttribute('data-palette');
+  r.setAttribute('data-palette',(t.palette&&PAL_IDS.indexOf(t.palette)>-1)?t.palette:'cybernoir');
   r.setAttribute('data-size',['compact','large'].indexOf(t.size)>-1?t.size:'normal');r.setAttribute('data-private',t.priv?'1':'0');
   try{const c=getComputedStyle(r).getPropertyValue('--bg').trim(),m=document.querySelector('meta[name="theme-color"]');if(c&&m)m.setAttribute('content',c)}catch(e){}
 }
 function themeSheet(){
-  const t=ui.theme||{palette:'teal',mode:'light'};
+  const t=ui.theme||{palette:'cybernoir',mode:'light'};
   return head('Appearance')
-   +'<div class="field"><label>Colours</label></div><div class="pals" role="group" aria-label="Colours">'+PALS.map(p=>(p[0]==='cybernoir'?'</div><div class="field"><label>Futuristic</label></div><div class="pals" role="group" aria-label="Futuristic colours">':'')+'<button type="button" class="pal" data-act="set-palette" data-v="'+p[0]+'" aria-pressed="'+((t.palette||'teal')===p[0])+'"><span class="sw"><i style="background:'+p[2]+'"></i><i style="background:'+p[3]+'"></i><i style="background:'+p[4]+'"></i></span><span>'+p[1]+'</span></button>').join('')+'</div>'
+   +'<div class="field"><label>Colours</label></div><div class="pals" role="group" aria-label="Colours">'+PALS.map(p=>'<button type="button" class="pal" data-act="set-palette" data-v="'+p[0]+'" aria-pressed="'+((t.palette||'cybernoir')===p[0])+'"><span class="sw"><i style="background:'+p[2]+'"></i><i style="background:'+p[3]+'"></i><i style="background:'+p[4]+'"></i></span><span>'+p[1]+'</span></button>').join('')+'</div>'
    +'<div class="field"><label>Light or dark</label></div><div class="seg2" role="group" aria-label="Light or dark">'+[['auto','Match my device'],['light','Light'],['dark','Dark']].map(m=>'<button data-act="set-mode" data-v="'+m[0]+'" aria-pressed="'+(t.mode===m[0])+'">'+m[1]+'</button>').join('')+'</div>'
    +'<div class="field"><label>Display size</label></div><div class="seg2" role="group" aria-label="Display size">'+[['compact','Compact'],['normal','Standard'],['large','Large']].map(m=>'<button data-act="set-size" data-v="'+m[0]+'" aria-pressed="'+((t.size||'normal')===m[0])+'">'+m[1]+'</button>').join('')+'</div>'
    +'<div class="field"><label>Side menu</label></div><div class="seg2" role="group" aria-label="Side menu">'+[['0','Expanded'],['1','Collapsed']].map(m=>'<button data-act="side-set" data-v="'+m[0]+'" aria-pressed="'+((sideCollapsed()?'1':'0')===m[0])+'">'+m[1]+'</button>').join('')+'</div>'
@@ -4989,7 +5050,7 @@ document.addEventListener('click',e=>{
       g.saved=(+g.saved||0)+amt;saveProfile();closeSheet();render();break}
     case 'more':openSheet('more');break;
     case 'theme':openSheet('theme');break;
-    case 'reset-theme':ui.theme.palette='teal';ui.theme.mode='light';ui.theme.size='normal';saveTheme();applyTheme();renderSheet();toast('Appearance reset');break;
+    case 'reset-theme':ui.theme.palette='cybernoir';ui.theme.mode='light';ui.theme.size='normal';saveTheme();applyTheme();renderSheet();toast('Appearance reset');break;
     case 'set-mode':ui.theme.mode=b.dataset.v;saveTheme();applyTheme();renderSheet();break;
     case 'set-palette':if(PAL_IDS.indexOf(b.dataset.v)>-1){ui.theme.palette=b.dataset.v;saveTheme();applyTheme();render();renderSheet()}break;
     case 'save-credit':{
@@ -5355,8 +5416,9 @@ function legalStamp(){
 /* "Monthra has been updated" notice. Shown ONCE per device, to people who already use the app, the first time they open it after
    a release that changes NEWS_ID, and ONCE to everyone who is new (after set-up). It never opens over another pop-up, during set-up or before the agreement.
    To announce an update: change NEWS_ID and rewrite NEWS. Leave both alone for small fixes and nobody is interrupted. */
-const NEWS_ID='2026-12-27-themes',NEWS_KEY='monthra-news',NEWS=[
-  'Four new futuristic colour sets have been added: Cyber Noir, Cyber Burgundy, Matrix Emerald and Aurora Glass. Each has a light and a dark version. To try one, open Appearance (on a phone: More, then Appearance). Deep teal is still the default, and your numbers and settings do not change.'
+const NEWS_ID='2026-12-28-final-look',NEWS_KEY='monthra-news',NEWS=[
+  'The look of the app has been refreshed. Only the four futuristic colours are kept: Cyber Noir, Cyber Burgundy, Matrix Emerald and Aurora Glass, each with a light and a dark version. Each one now has its own soft background, and the cards, menus, buttons and forms have been polished. Cyber Noir is the default; pick another any time with the palette button at the top, next to the eye (also on a phone).',
+  'When you open a month that has nothing in it yet, the page now offers a Salary and pay-off plan button. Your numbers and settings do not change.'
 ];
 function newsCheck(){
   try{
