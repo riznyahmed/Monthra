@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-gwv1f+SAztB1E/cZYBUKnje6Qn5iBDvq8RTQ30gfQnQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-KyCeyYsQFTvGWYM7Z19GdFz/CKmsfbsXra91lzdD8tA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1167,7 +1167,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='30.12.2026-02:03 SLST',APP_VERSION_LONG='30 December 2026, 02:03 SLST';
+const APP_VERSION='30.12.2026-02:52 SLST',APP_VERSION_LONG='30 December 2026, 02:52 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -4007,7 +4007,7 @@ function txSheet(d){
    +((S.profile.items||[]).some(i=>i.type==='card')?'<div class="field"><label for="f-card" id="f-card-l">'+(t==='inc'?'Refunded onto a credit card?':'Charged to a credit card?')+'</label><select id="f-card"><option value="" id="f-card-none">'+(t==='inc'?'No, it went to an account or cash':'No, paid from an account or cash')+'</option>'+(S.profile.items||[]).filter(i=>i.type==='card').map(i=>'<option value="'+esc(i.id)+'"'+(d.card===i.id?' selected':'')+'>'+esc(itTitle(i))+'</option>').join('')+'</select><p class="hint" id="f-card-h" style="margin:4px 0 0">'+(t==='inc'?'A refund onto a card lowers what you owe on that card and your spending. No cash comes in.':'A card purchase adds to what you owe on that card. It leaves your account only when you pay the card.')+'</p><label class="chk-row" style="margin-top:8px;font-weight:500" id="f-pend-l"'+(t==='inc'?' hidden':'')+'><input type="checkbox" id="f-pend"'+(d.pend?' checked':'')+'> Pending: the bank has not posted this yet (only used when charged to a card)</label></div>':'')
    +'<div class="row2"><div class="field"><label for="f-via">How did you pay?</label><select id="f-via">'+viaOptions(d.via)+'</select></div><div class="field"><label for="f-note">Note</label><input id="f-note" type="text" maxlength="120" value="'+esc(d.note||'')+'"></div></div></div></details>'
    +'<div id="f-err" class="bad-t small" aria-live="polite"></div>'
-   +'<div class="btns">'+(!isNew?'<button class="btn danger" data-act="del-tx" data-id="'+esc(d.id)+'">Delete</button>':'')+'<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-tx" data-id="'+esc(d.id||'')+'" data-src="'+esc(d.src||'manual')+'">Save</button></div>';
+   +'<div class="btns">'+(!isNew&&d.type==='exp'&&d.ref&&(S.profile.items||[]).some(i=>i.id===d.ref&&i.type==='card')?'<button class="btn ghost" data-act="rev-open" data-id="'+esc(d.id)+'">Reverse payment</button>':'')+(!isNew?'<button class="btn danger" data-act="del-tx" data-id="'+esc(d.id)+'">Delete</button>':'')+'<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-tx" data-id="'+esc(d.id||'')+'" data-src="'+esc(d.src||'manual')+'">Save</button></div>';
 }
 
 /* ---------- "i" help for every field ---------- */
