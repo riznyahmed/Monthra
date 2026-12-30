@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-KyCeyYsQFTvGWYM7Z19GdFz/CKmsfbsXra91lzdD8tA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-DUmJcdwZBIn6okd9LD17jsJpfwe10snKkt79DLRw03U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -327,6 +327,9 @@ table.st tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 
 .btn{min-height:44px}.btn.small{min-height:40px}
 .seg.big{display:flex;width:100%}.seg.big label{flex:1;text-align:center;padding:12px 8px;font-size:16px}
+.seg.big .segb{flex:1;text-align:center;padding:12px 6px;font-size:16px;font-weight:600;color:var(--brand);background:transparent;border:0;border-radius:8px;cursor:pointer;font-family:inherit}
+.seg.big .segb:focus-visible{outline:2px solid var(--brand)}
+@media(max-width:420px){.seg.big label,.seg.big .segb{font-size:14px;padding:12px 4px}}
 details.more-opts{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
 details.more-opts summary{cursor:pointer;font-weight:700;color:var(--brand-ink)}
 details.more-opts[open] summary{margin-bottom:12px}
@@ -1167,7 +1170,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='30.12.2026-02:52 SLST',APP_VERSION_LONG='30 December 2026, 02:52 SLST';
+const APP_VERSION='30.12.2026-10:53 SLST',APP_VERSION_LONG='30 December 2026, 10:53 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1372,7 +1375,7 @@ function outsidePay(m){
   const L=txs(m).filter(x=>x.type==='exp'&&!x.ref&&!x.rpid&&!x.card&&!x.xf&&COMMIT.indexOf(x.cat)>-1&&x.cat!=='repay');
   if(!L.length)return 0;
   const U={};L.forEach(x=>{U[x.cat]=(U[x.cat]||0)+x.amt});
-  const k=mDiff(curYM(),m),due=dueItems(m),open=(kinds,fx)=>due.filter(d=>kinds.indexOf(d.kind)>-1&&(!fx||fx(d))&&!(d.paid||d.earlier)).reduce((s,d)=>s+d.amt,0);
+  const k=mDiff(curYM(),m),due=dueItems(m),open=(kinds,fx)=>due.filter(d=>kinds.indexOf(d.kind)>-1&&(!fx||fx(d))&&!(d.paid||d.earlier)).reduce((s,d)=>s+leftAmt(d),0);
   const goalOpen=(P=>(P.goals||[]).reduce((s,g)=>s+Math.max(0,((k>=0&&k<=60)?goalAmt(g,m,k):0)-refTx(m).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0)),0))(S.profile);
   const room={cc_pay:open(['card']),bnpl:open(['bnpl']),lease:open(['lease']),loan:open(['lease','bnpl']),seettu:open(['seettu']),savings:goalOpen,parents:open(['fixed'],d=>d.i&&d.i.cat==='parents')};
   let v=0;Object.keys(U).forEach(c=>{v+=Math.max(0,U[c]-(room[c]||0))});
@@ -1716,6 +1719,7 @@ const PAGE={
 function cmdItems(){
   const it=[];
   NAV.forEach(g=>g[1].forEach(i=>it.push({t:i[1],s:'Go to',ic:i[2],seq:[['tab',i[0]]]})));
+  TASKS.forEach(x=>it.push({t:x[0],s:'What do you want to do?',ic:'help',seq:x[2]}));
   it.push({t:'My plan: this month',s:'Go to',ic:'plan',seq:[['tab','plan'],['pv','month']]},{t:'My plan: all payments',s:'Go to',ic:'plan',seq:[['tab','plan'],['pv','sched']]},{t:'My plan: month by month',s:'Go to',ic:'plan',seq:[['tab','plan'],['pv','road']]},{t:'My plan: edit plan',s:'Go to',ic:'plan',seq:[['tab','plan'],['pv','edit']]});
   it.push({t:'Add a payment or income',s:'Action',ic:'plus',seq:[['add']]},{t:'Add a card, loan, lease, seettu or bill to My plan',s:'Action',ic:'plus',seq:[['add-pay']]},{t:'Go to the current month',s:'Action',ic:'list',seq:[['month-today']]},{t:'Hide or show amounts',s:'Action',ic:'eye',seq:[['privacy']]},{t:'Appearance and themes',s:'Action',ic:'palette',seq:[['theme']]},{t:'Backup and data (download, restore)',s:'Action',ic:'doc',seq:[['data']]},{t:'Privacy policy',s:'Action',ic:'doc',seq:[['legal','privacy']]},{t:'Terms of use',s:'Action',ic:'doc',seq:[['legal','terms']]},{t:'Change password',s:'Action',ic:'key',seq:[['pw-open']]},{t:'Log out (switch user)',s:'Action',ic:'out',seq:[['logout']]},{t:'Budget and limits',s:'Action',ic:'gear',seq:[['settings']]},{t:'Profile: name, email, phone, region, currency',s:'Action',ic:'user',seq:[['profile']]},{t:'Collapse or expand the side menu',s:'Action',ic:'panel',seq:[['side-toggle']]},{t:'How to use',s:'Action',ic:'help',seq:[['help']]});
   if(cloudOn()&&cloudSess()&&userName()&&!isGuest())it.push({t:'Refresh from your online account',s:'Action',ic:'refresh',seq:[['refresh-now']]});
@@ -1776,7 +1780,7 @@ document.addEventListener('keydown',e=>{
 });
 function sidebar(){
   const col=sideCollapsed();
-  return '<aside class="side"><div class="brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span><button class="iconbtn side-tg" data-act="side-toggle" aria-expanded="'+(!col)+'" aria-label="'+(col?'Show menu':'Hide menu')+'" title="'+(col?'Show menu  ( [ )':'Hide menu  ( [ )')+'">'+ico('panel',18)+'</button></div><nav aria-label="Main">'+NAV.map(g=>'<div class="nav-group"><div class="nav-h">'+g[0]+'</div>'+g[1].filter(i=>navShow(i[0])).map(i=>'<button class="nav-i" data-act="tab" data-v="'+i[0]+'" title="'+i[1]+'"'+(ui.tab===i[0]?' aria-current="page"':'')+'>'+ico(i[2],18)+'<span>'+i[1]+'</span></button>').join('')+'</div>').join('')+(toolsHidden()?'<div class="nav-group"><button class="nav-i" data-act="tools-show" title="Show savings goals, money owed, subscriptions and bank accounts">'+ico('plus',18)+'<span>More tools</span></button></div>':toolsShown()?'<div class="nav-group"><button class="nav-i" data-act="tools-hide" title="Hide the tools you are not using">'+ico('minus',18)+'<span>Fewer tools</span></button></div>':'')+'</nav><div class="side-foot"><button class="nav-i" data-act="settings" title="Budget and limits">'+ico('gear',18)+'<span>Budget and limits</span></button><button class="nav-i" data-act="data" title="Backup and data">'+ico('doc',18)+'<span>Backup and data</span></button><button class="nav-i" data-act="help" title="How to use">'+ico('help',18)+'<span>How to use</span></button><p id="lastbk-side">'+esc(lastBackupText())+'</p>'+userCard()+'</div></aside>';
+  return '<aside class="side"><div class="brand"><span class="logo"></span><span class="brand-t"><span class="wm"><span class="wm-a">Month</span><span class="wm-b">ra</span></span></span><button class="iconbtn side-tg" data-act="side-toggle" aria-expanded="'+(!col)+'" aria-label="'+(col?'Show menu':'Hide menu')+'" title="'+(col?'Show menu  ( [ )':'Hide menu  ( [ )')+'">'+ico('panel',18)+'</button></div><nav aria-label="Main">'+NAV.map(g=>'<div class="nav-group"><div class="nav-h">'+g[0]+'</div>'+g[1].filter(i=>navShow(i[0])).map(i=>'<button class="nav-i" data-act="tab" data-v="'+i[0]+'" title="'+i[1]+'"'+(ui.tab===i[0]?' aria-current="page"':'')+'>'+ico(i[2],18)+'<span>'+i[1]+'</span></button>').join('')+'</div>').join('')+(toolsHidden()?'<div class="nav-group"><button class="nav-i" data-act="tools-show" title="Show savings goals, money owed, subscriptions and bank accounts">'+ico('plus',18)+'<span>More tools</span></button></div>':toolsShown()?'<div class="nav-group"><button class="nav-i" data-act="tools-hide" title="Hide the tools you are not using">'+ico('minus',18)+'<span>Fewer tools</span></button></div>':'')+'</nav><div class="side-foot"><button class="nav-i" data-act="settings" title="Budget and limits">'+ico('gear',18)+'<span>Budget and limits</span></button><button class="nav-i" data-act="data" title="Backup and data">'+ico('doc',18)+'<span>Backup and data</span></button><button class="nav-i" data-act="tasks" title="What do you want to do?">'+ico('help',18)+'<span>What do you want to do?</span></button><button class="nav-i" data-act="help" title="How to use">'+ico('help',18)+'<span>How to use</span></button><p id="lastbk-side">'+esc(lastBackupText())+'</p>'+userCard()+'</div></aside>';
 }
 function topbar(){
   const showMonth=ui.tab==='overview'||ui.tab==='budget'||ui.tab==='transactions'||ui.tab==='plan'||ui.tab==='goals'||ui.tab==='subs'||ui.tab==='statement';
@@ -1806,6 +1810,7 @@ function moreSheet(){
   return head('More')
    +'<div class="more-list">'
    +'<button class="more-search" data-act="cmd">'+ico('search',18)+'<span>Search pages and actions</span></button>'
+   +grp('Not sure where to start?',row('data-act="tasks"','help','What do you want to do?','Pick what you are trying to do and Monthra takes you there'))
    +grp('Money',tab('budget','Budget','budget')+(navShow('goals')?tab('goals','Savings goals','goals'):'')+(navShow('rp')?tab('rp','Money owed','swap'):'')+(navShow('subs')?tab('subs','Subscriptions','repeat'):'')+(navShow('accounts')?tab('accounts','Bank accounts','bank'):'')+(navShow('cards')?tab('cards','Credit cards','card'):'')+(toolsHidden()?row('data-act="tools-show"','plus','Show more tools','Savings goals, money owed, subscriptions, bank accounts'):toolsShown()?row('data-act="tools-hide"','minus','Show fewer tools','Hide the ones you are not using'):''))
    +grp('Reports',tab('statement','Statement','doc')+tab('fx','Currency converter','globe')+tab('terms','Word meanings','book'))
    +grp('Settings and data',row('data-act="settings"','gear','Budget and limits','Your monthly budget and spending limits per category')+row('data-act="data"','doc','Backup and data',lastBackupText())+row('data-act="help"','help','How to use'))    +grp('Account',acct)
@@ -1943,7 +1948,7 @@ function instSplit(i){
   const rows=L.map(r=>{
     const intr=Math.min(r.amt,rd(bal*mr));let prin=Math.max(0,rd(r.amt-intr));if(prin>bal)prin=rd(bal);
     const it=rd(r.amt-prin);bal=rd(bal-prin);tot+=it;if(!r.paid&&!r.earlier)fut+=it;
-    return{ym:r.ym,n:r.n,amt:r.amt,int:it,prin,bal,paid:r.paid,earlier:r.earlier,tx:r.tx};
+    return{ym:r.ym,n:r.n,amt:r.amt,int:it,prin,bal,paid:r.paid,earlier:r.earlier,tx:r.tx,txs:r.txs};
   });
   return{mode:'estimate',total:rd(tot),fin,rate,paidTotal,rows,future:rd(fut),short:bal>0.5,balEnd:bal};
 }
@@ -1951,7 +1956,7 @@ function instSplit(i){
 function interestMemo(m){
   let est=0,n=0;
   (S.profile.items||[]).forEach(i=>{const s=instSplit(i);if(!s||s.mode!=='estimate')return;
-    s.rows.forEach(r=>{if(r.paid&&r.tx&&ymOf(r.tx.d)===m&&r.amt>0){est+=r.int*Math.min(1,r.tx.amt/r.amt);n++}})});
+    s.rows.forEach(r=>{if(!(r.amt>0)||!r.txs||!r.txs.length)return;const a=r.txs.reduce((q,x)=>q+(x.type==='exp'&&ymOf(x.d)===m?x.amt:0),0);if(a>0){est+=r.int*Math.min(1,a/r.amt);n++}})});
   return{est:Math.round(est*100)/100,n};
 }
 /* interest still inside the unpaid loan and lease payments (an estimate) */
@@ -1987,7 +1992,7 @@ function positionAt(m){
     if(i.type!=='lease'&&i.type!=='bnpl')return;
     if(startYM(i)&&startYM(i)>m)return;
     if(i.type==='bnpl'&&!i.until){if(m===cur){const v=owedAt(i,m,0);if(v>0.005)add('liab',i.name,v,'rec')}else add('liab',i.name+' (balance on that date is not available)',0,'na');return}
-    let v=0,unrec=false;instList(i).forEach(r=>{if(r.paid&&r.tx&&r.tx.d<=end)return;if(r.earlier){if(r.ym<=m&&r.ym>=ts)unrec=true;return}v+=r.amt});
+    let v=0,unrec=false;instList(i).forEach(r=>{if(!r.ip&&r.paid&&r.tx&&r.tx.d<=end)return;if(r.earlier){if(r.ym<=m&&r.ym>=ts)unrec=true;return}v+=rowOwedAt(r,end)});
     if(v>0.005)add('liab',i.name,v,unrec?'est':'rec',unrec?'some earlier payments are not recorded, so they are assumed paid':'')});
   const sp=seettuPos(end);
   sp.items.forEach(o=>{if(o.asset>0.005)add('asset','Seettu ('+o.name+'): money paid in, expected back',o.asset,'est',o.why);if(o.liab>0.005)add('liab','Seettu ('+o.name+'): contributions still to pay after your payout',o.liab,o.est?'est':'rec',o.why)});
@@ -2054,13 +2059,34 @@ function mainAccSheet(){
    +'<div class="more">'+S.profile.accounts.map(a=>'<button class="more-i" data-act="main-acc-set" data-id="'+esc(a.id)+'"><span>'+esc(a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:''))+'</span></button>').join('')+'<button class="more-i" data-act="main-acc-set" data-id="none"><span>Do not link payments to an account<small>Balances will not change when you tick a payment as paid</small></span></button></div>'
    +'<div class="btns"><button class="btn ghost" data-act="close">Cancel</button></div>';
 }
+/* Move money between your own accounts, for example taking cash out of the bank. Nothing is spent and nothing is earned, so the total you hold does not change. */
+const NEWCASH='__newcash';
+function xferInfo(){
+  const f=document.getElementById('xf-from'),t=document.getElementById('xf-to'),a=document.getElementById('xf-amt'),o=document.getElementById('xf-info');if(!o||!f||!t)return;
+  const A=S.profile.accounts||[],ac=id=>A.find(x=>x.id===id),amt=Math.round((parseFloat(a&&a.value)||0)*100)/100,fa=ac(f.value),ta=ac(t.value),nmx=x=>x.bank+(x.name?' · '+x.name:'');
+  /* when you edit a move, its own old amount is already inside the balances, so take it out first */
+  const sd=(ui.sheet&&ui.sheet.data)||{},adj=x=>{let b=balance(x);if(sd.xf){if(sd.from===x.id)b+=+sd.amt||0;if(sd.to===x.id)b-=+sd.amt||0}return b};
+  const lines=[];
+  if(fa)lines.push(esc(nmx(fa))+' holds <b>'+esc(money(adj(fa)))+'</b> now.');
+  if(fa&&amt>0&&adj(fa)-amt<-0.005)lines.push('<span class="bad-t">That is more than it holds. You can still save it, but check the amount.</span>');
+  if(fa&&amt>0&&fa!==ta&&(ta||t.value===NEWCASH))lines.push('After this: '+esc(nmx(fa))+' <b>'+esc(money(adj(fa)-amt))+'</b>, '+(ta?esc(nmx(ta))+' <b>'+esc(money(adj(ta)+amt))+'</b>':'Cash in hand <b>'+esc(money(amt))+'</b>')+'. The total you hold does not change.');
+  o.innerHTML=lines.join('<br>');
+}
 function xferSheet(d){
-  const A=S.profile.accounts,opt=sel=>'<option value="">Choose</option>'+A.map(a=>'<option value="'+esc(a.id)+'"'+(sel===a.id?' selected':'')+'>'+esc(a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:''))+'</option>').join('');
-  return head(d.xf?'Edit transfer':'Transfer between accounts')
-   +'<p class="hint">Moving money between your own accounts is not spending and not income. Your total balance stays the same.</p>'
-   +'<div class="row2"><div class="field"><label for="xf-amt">Amount</label><input id="xf-amt" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(d.amt||'')+'"></div><div class="field"><label for="xf-date">Date</label><input id="xf-date" type="date" value="'+esc(d.d||today())+'"></div></div>'
-   +'<div class="row2"><div class="field"><label for="xf-from">From</label><select id="xf-from">'+opt(d.from||(d.xf?'':mainAcc()))+'</select></div><div class="field"><label for="xf-to">To</label><select id="xf-to">'+opt(d.to||'')+'</select></div></div>'
-   +'<div class="field"><label for="xf-note">Note (optional)</label><input id="xf-note" type="text" maxlength="120" value="'+esc(d.note||'')+'"></div>'
+  const A=S.profile.accounts||[],hasCash=A.some(a=>a.type==='Cash'),cashA=A.find(a=>a.type==='Cash'),bankA=A.find(a=>a.id===mainAcc()&&accKind(a)==='bank')||A.find(a=>accKind(a)==='bank')||A[0];
+  const nmx=a=>a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:'');
+  const opt=(sel,withNew)=>'<option value="">Choose</option>'+A.map(a=>'<option value="'+esc(a.id)+'"'+(sel===a.id?' selected':'')+'>'+esc(nmx(a))+'</option>').join('')+(withNew&&!hasCash?'<option value="'+NEWCASH+'"'+(sel===NEWCASH?' selected':'')+'>Cash in hand (new)</option>':'');
+  if(!A.length&&!d.xf)return head('Move money between my accounts')
+   +'<p class="hint">Add your bank account first, with the balance it holds now. Then you can move money to Cash in hand, or between accounts, and your total stays the same.</p>'
+   +'<div class="btns"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="add-acc">+ Add an account</button></div>';
+  const from0=d.from||(d.xf?'':(bankA?bankA.id:'')),to0=d.to||'';
+  return head(d.xf?'Edit this move':'Move money between my accounts')
+   +'<p class="hint">Use this when the money stays yours, for example <b>you take cash out of the bank</b>. It is not spending and not income. The bank goes down, your cash goes up, and the total you hold stays the same.</p>'
+   +(d.xf?'':'<div><p class="hint" style="margin:0 0 6px">Quick choices:</p><span class="chips"><button type="button" class="chip" data-act="xf-quick" data-v="out">I took cash out of the bank</button><button type="button" class="chip" data-act="xf-quick" data-v="in">I put cash into the bank</button></span></div>')
+   +'<div class="row2"><div class="field"><label for="xf-amt">How much?</label><input id="xf-amt" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(d.amt||'')+'"></div><div class="field"><label for="xf-date">Date</label><input id="xf-date" type="date" value="'+esc(d.d||today())+'"></div></div>'
+   +'<div class="row2"><div class="field"><label for="xf-from">Money comes out of</label><select id="xf-from">'+opt(from0,true)+'</select></div><div class="field"><label for="xf-to">Money goes into</label><select id="xf-to">'+opt(to0,true)+'</select></div></div>'
+   +'<p class="hint" id="xf-info" aria-live="polite" style="margin:0"></p>'
+   +'<div class="field"><label for="xf-note">Note (optional)</label><input id="xf-note" type="text" maxlength="120" placeholder="e.g. ATM withdrawal" value="'+esc(d.note||'')+'"></div>'
    +'<div id="f-err" class="bad-t small" aria-live="polite"></div><div class="btns">'+(d.xf?'<button class="btn danger" data-act="del-xfer" data-id="'+esc(d.xf)+'">Delete</button>':'')+'<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-xfer"'+(d.xf?' data-id="'+esc(d.xf)+'"':'')+'>Save</button></div>';
 }
 function reconSheet(d){
@@ -2086,11 +2112,11 @@ function creditOwedAt(m){
     else if(i.type==='lease'||i.type==='bnpl'){
       if(startYM(i)&&startYM(i)>m)return;   /* it had not started yet */
       if(i.type==='bnpl'&&!i.until){if(m===ymOf(today()))v+=owedAt(i,m,0);return}   /* an open-ended pay-later balance cannot be dated, so it counts only for the current month */
-      instList(i).forEach(r=>{if(r.earlier)return;if(r.paid&&r.tx&&r.tx.d<=end)return;v+=r.amt})}
+      instList(i).forEach(r=>{if(r.earlier)return;v+=rowOwedAt(r,end)})}
   });
   return Math.round(v*100)/100;
 }
-const monthHash=m=>hashStr(JSON.stringify(rawTxs(m).map(x=>[x.id,x.d,x.amt,x.type,x.acc||'',x.cat,x.card||'',x.ref||'',x.xf||'']).sort()));
+const monthHash=m=>hashStr(JSON.stringify(rawTxs(m).map(x=>[x.id,x.d,x.amt,x.type,x.acc||'',x.cat,x.card||'',x.ref||'',x.xf||''].concat((x.due||x.settle)?[x.due||0,x.settle?1:0]:[])).sort()));
 function closeCard(m){
   const rf=rollForward(m),cl=(S.profile.closes||{})[m],isFuture=m>ymOf(today()),closed=cl&&cl.st==='closed';
   const rows=rf.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="num">'+esc(money(r.begin))+'</td><td class="num">'+esc(money(r.inn))+'</td><td class="num">'+esc(money(-r.out))+'</td><td class="num"><strong>'+esc(money(r.end))+'</strong></td></tr>').join('');
@@ -2175,8 +2201,8 @@ function situation(){
       else if(clearYM)add('warn','At the current pace credit cards will be paid off in '+monthName(clearYM)+', after the target of '+monthName(tgt)+'.');
       else add('bad','Current card payments do not pay off the cards within five years.');
     }else if(cards.length)add('good','Credit cards are fully paid.');
-    if(rp.po>0)add('bad','Overdue payables: '+money(rp.po)+'.');
-    if(rp.ro>0)add('warn','Overdue receivables: '+money(rp.ro)+'.');
+    if(rp.po>0)add('bad','You are late paying people '+money(rp.po)+' (see Money owed).');
+    if(rp.ro>0)add('warn','People are late paying you '+money(rp.ro)+' (see Money owed).');
   }
   if(vm<trackFrom())why.push({tone:'warn',text:'Your plan begins in '+monthName(trackFrom())+'. Before then only the payments already running are counted.'});
   const heads={good:'On track',warn:'Points to watch',bad:'Action required',muted:'Set-up required'};
@@ -2520,7 +2546,7 @@ function ovProgress(m,more){
 function upcomingList(){
   const c=curYM(),out=[],seen={};
   upcomingRenewals().forEach(s=>{const n=daysUntil(s.nx);out.push({k:n,name:s.name,amt:s.amount,sub:renewText(s),over:n<0,trial:s.trial,id:s.itemId||'',rp:s.rpId||'',rpk:s.rpKind});if(s.itemId)seen[s.itemId]=1});
-  if(c>=trackFrom())plannedRows(c).forEach(r=>{if(r.st!=='unpaid'||r.goal||!r.i||seen[r.id]||!r.canPay||r.future||!(r.amt>0.005))return;const ov=/earlier unpaid/.test(r.sub||'');out.push({k:ov?-0.5:99,name:r.name,amt:r.amt,sub:r.sub,over:ov,id:r.i.id})});
+  if(c>=trackFrom())plannedRows(c).forEach(r=>{if(r.st!=='unpaid'||r.goal||!r.i||seen[r.id]||!r.canPay||r.future||!(r.amt>0.005))return;const ov=/earlier unpaid/.test(r.sub||'');out.push({k:ov?-0.5:99,name:r.name,amt:r.amt,sub:r.sub,over:ov,id:r.i.id,part:r.part})});
   return out.sort((a,b)=>a.k-b.k);
 }
 function ovUpcoming(m){
@@ -2528,7 +2554,7 @@ function ovUpcoming(m){
   const l=upcomingList(),show=l.slice(0,3);
   return '<section class="card" style="display:grid;gap:8px"><h2 style="margin:0">Upcoming payments<span class="sub">'+(l.length>3?'3 of '+l.length:'')+'</span></h2>'
    +(show.length?show.map(x=>'<div class="nudge"><span class="nd '+(x.over?'bad':'warn')+'"></span><span class="nt"><strong>'+esc(x.name)+'</strong> · '+(x.trial?'Free trial':esc(money(x.amt||0)))+'<br><span class="small muted">'+(x.over?'Overdue. ':'')+esc(x.sub||'')+'</span></span>'
-     +(x.id?'<button class="btn small" data-act="pay-item" data-id="'+esc(x.id)+'" data-amt="'+esc(x.amt)+'">Mark paid</button>':x.rp?'<button class="btn small" data-act="settle-rp" data-id="'+esc(x.rp)+'">'+(x.rpk==='rec'?'Receive':'Pay')+'</button>':'')+'</div>').join('')
+     +(x.id?'<button class="btn small" data-act="pay-item" data-id="'+esc(x.id)+'" data-amt="'+esc(x.amt)+'">'+(x.part?'Pay the rest':'Mark paid')+'</button>':x.rp?'<button class="btn small" data-act="settle-rp" data-id="'+esc(x.rp)+'">'+(x.rpk==='rec'?'Receive':'Pay')+'</button>':'')+'</div>').join('')
     :'<div class="empty"><strong>Nothing due soon</strong>Payments that are due in the next 7 days will appear here.</div>')
    +'<div class="btns" style="justify-content:flex-start"><button class="btn ghost small" data-act="tab" data-v="plan">View all</button></div></section>';
 }
@@ -2542,11 +2568,37 @@ function ovStatus(m){
   }
   return '<section class="card" style="display:grid;gap:8px"><h2 style="margin:0">Financial status</h2><div class="nudge"><span class="nd '+(b.tone==='muted'?'info':b.tone)+'"></span><span class="nt"><strong>'+esc(msg)+'</strong></span></div>'+next+'</section>';
 }
+/* "What do you want to do?": plain-language shortcuts, so nobody has to hunt for where something is entered */
+const TASKS=[
+ ['I spent money','Shopping, food, bus fare, a bill you paid now',[['add']]],
+ ['I got money (salary, allowance, rent received)','Income is added to what you can spend',[['add-inc']]],
+ ['I took cash out of the bank (withdraw), or moved money between my accounts','Your total stays the same: the bank goes down, cash goes up',[['new-xfer']]],
+ ['I paid my credit card','Open the card and press Pay this card',[['tab','cards']]],
+ ['I paid a bill, loan, lease or instalment','Open My plan and press Mark paid',[['tab','plan']]],
+ ['Add a loan, card, lease or monthly bill that repeats','It then appears in My plan every month',[['add-pay']]],
+ ['I lent money, or I borrowed money','Money owed: who owes you and who you owe',[['tab','rp']]],
+ ['Save for something (savings goal)','Set an amount and a date, and put money aside',[['tab','goals']]],
+ ['Add a bank account or my cash','So you can see where your money is',[['add-acc']]],
+ ['Change my salary or pay day','Also the pay-off plan for credit cards',[['plan-settings']]],
+ ['Set my monthly budget or a limit for a type of spending','Budget and limits',[['settings']]],
+ ['See what is left to spend','The Overview',[['tab','overview']]],
+ ['Make a report for the month (print or PDF)','Statement',[['tab','statement']]],
+ ['Back up, restore or download my data','Backup and data',[['data']]]
+];
+function taskSheet(){
+  return head('What do you want to do?')
+   +'<p class="hint">Tap what you are trying to do. Monthra takes you to the right place.</p>'
+   +'<div class="more-list"><div class="more-card">'+TASKS.map((x,i)=>'<button class="more-i" data-act="task-go" data-i="'+i+'"><span>'+esc(x[0])+'<small>'+esc(x[1])+'</small></span></button>').join('')+'</div></div>'
+   +'<div class="btns"><button class="btn ghost" data-act="close">Close</button></div>';
+}
+function quickCard(){
+  return '<section class="card" style="display:grid;gap:8px"><h2 style="margin:0">What do you want to do?</h2><span class="chips"><button type="button" class="chip" data-act="add">I spent money</button><button type="button" class="chip" data-act="add-inc">I got money</button><button type="button" class="chip" data-act="new-xfer">Take out cash or move money</button><button type="button" class="chip" data-act="tasks">Something else</button></span></section>';
+}
 function overview(){
   const m=ui.month;
   if(monthBlank(m))return blankMonthCard(m);
   const basis='<p class="basis">All amounts are in '+esc(REG().cname)+'. Figures are management estimates prepared from the information entered in this app. They are unaudited and do not constitute financial, tax or legal advice.</p>';
-  return situation()+todayCard()+ovHero(m)+heldCard()+ovProgress(m,true)+ovUpcoming(m)+ovStatus(m)
+  return situation()+todayCard()+quickCard()+ovHero(m)+heldCard()+ovProgress(m,true)+ovUpcoming(m)+ovStatus(m)
    +nudgesHtml(true,true)
    +secH('Spending')+'<div class="grid2"><div class="stack" style="padding:0">'+catsCard(m)+'</div><div class="stack" style="padding:0">'+paceCard(m)+weekCard()+'</div></div>'
    +secH('Money ahead')+outlookCards()+debtCard()+rpCard()
@@ -2593,8 +2645,9 @@ function plannedRows(vm){
     const i=d.i,name=d.kind==='card'?itTitle(i):i.name,inst=(d.kind==='card'||hasSched(i));
     if(d.paid){const t=instTx(i,vm);if(t&&!inView(t,vm))out.push({st:'paid',i,id:i.id,name,amt:t.amt,cat:itemCat(i),sub:'Paid on '+fmtDate(t.d)+' for '+monthName(vm),tx:t,badge:i});return}
     if(d.kind==='card'&&!(d.amt>0.005))return;
-    out.push({st:'unpaid',i,id:i.id,name,amt:d.amt,cat:itemCat(i),kind:d.kind,future:!!d.future,canPay:d.kind==='card'?!!d.canPay:true,
-      sub:(d.total?'Payment '+d.n+' of '+d.total:(d.kind==='card'?'Planned payment':'Repeats every month'))+(d.overdue?' · '+d.overdue+' earlier unpaid':''),inst,badge:i});
+    const prt=(+d.part>0.005&&+d.rem>0.005)?d.part:0;
+    out.push({st:'unpaid',i,id:i.id,name,amt:prt?d.rem:d.amt,part:prt,cat:itemCat(i),kind:d.kind,future:!!d.future,canPay:d.kind==='card'?!!d.canPay:true,
+      sub:(d.total?'Payment '+d.n+' of '+d.total:(d.kind==='card'?'Planned payment':'Repeats every month'))+(prt?' · '+money(prt)+' paid, the rest is still to pay':'')+(d.overdue?' · '+d.overdue+' earlier unpaid':''),inst,badge:i});
   });
   const k=mDiff(cur,vm);
   (P.goals||[]).forEach(g=>{
@@ -2652,13 +2705,13 @@ function renderTxList(){
     const unp=pl.filter(x=>x.st==='unpaid'),tot=unp.reduce((q,x)=>q+x.amt,0);
     const row=x=>{
       const bdg=x.badge?'<span class="badge" style="background:'+IT_COLOR[x.badge.type]+'">'+esc((x.name||'?').slice(0,1).toUpperCase())+'</span>':badge(x.cat);
-      const late=vmo<curM,pill=x.st==='paid'?'<span class="pill good" style="margin-left:6px">Paid</span>':'<span class="pill '+(late?'bad':'warn')+'" style="margin-left:6px">'+(late?'Overdue':'Unpaid')+'</span>';
+      const late=vmo<curM,pill=x.st==='paid'?'<span class="pill good" style="margin-left:6px">Paid</span>':'<span class="pill '+(late?'bad':'warn')+'" style="margin-left:6px">'+(x.part?'Part paid':late?'Overdue':'Unpaid')+'</span>';
       const act=x.st==='paid'?'edit-tx':x.goal?'goal-add':(x.inst?'inst':'edit-item');
       const idAttr=x.st==='paid'?x.tx.id:x.id;
       let btn='';
       if(x.st==='unpaid'){
         if(x.goal)btn='<button class="btn small" data-act="goal-add" data-id="'+esc(x.id)+'">I saved this</button>';
-        else if(x.canPay)btn='<button class="btn small" data-act="'+(x.kind==='card'?'pay-item':'pay-inst')+'" data-id="'+esc(x.id)+'" data-m="'+vmo+'"'+(x.kind==='card'?' data-amt="'+x.amt+'"':'')+'>Mark paid</button>';
+        else if(x.canPay)btn='<button class="btn small" data-act="'+(x.kind==='card'?'pay-item':'pay-inst')+'" data-id="'+esc(x.id)+'" data-m="'+vmo+'"'+(x.kind==='card'?' data-amt="'+x.amt+'"':'')+'>'+(x.part?'Pay the rest':'Mark paid')+'</button>';
         else btn='<span class="muted small">Opens in '+esc(monthName(vmo,true))+'</span>';
       }
       return '<div class="irow pl"><span class="plsp"></span><button class="item" data-act="'+act+'" data-id="'+esc(idAttr)+'">'+bdg+'<span class="mid"><span class="t">'+esc(x.name)+pill+'</span><span class="s">'+esc(catName(x.cat))+' · '+esc(x.sub)+'</span></span><span class="amt num">-'+money(x.amt).replace('-','')+'</span></button>'+btn+'</div>';
@@ -2792,14 +2845,14 @@ function cardRevSheet(d){
 const accRow=r=>'<button class="item" data-act="open-acc" data-id="'+esc(r.a.id)+'"><span class="badge" style="background:var(--k2)">'+esc((r.a.bank||'?').slice(0,1).toUpperCase())+'</span><span class="mid"><span class="t">'+esc(r.a.bank||'Account')+(r.a.name?' · '+esc(r.a.name):'')+'</span><span class="s">'+esc(r.a.type||'')+(r.a.last4?' · ***'+esc(r.a.last4):'')+'</span></span><span class="amt num">'+esc(money(r.v))+'</span></button>';
 function heldNotes(h){
   return (h.locked>0.005?'<p class="hint" style="margin:0">Banks include '+esc(money(h.locked))+' in fixed deposits, which you cannot spend until they mature.</p>':'')
-   +(!h.list.some(r=>r.k==='cash')?'<p class="hint" style="margin:0">No cash account yet. Add an account of type Cash with the cash you hold now, and it appears here.</p>':'')
+   +(!h.list.some(r=>r.k==='cash')?'<p class="hint" style="margin:0">No cash yet. Took cash out of the bank? Press <b>Move money</b> and the cash account is made for you. Or add an account of type Cash with the cash you hold now.</p>':'')
    +(h.nUn?'<p class="hint" style="margin:0">'+h.nUn+(h.nUn>1?' entries are':' entry is')+' not linked to an account, so '+(h.nUn>1?'they are':'it is')+' not in these balances.</p>':'');
 }
 /* the Overview card: banks, cash and wallets, and the total you hold; tap an account to see its own transactions */
 function heldCard(){
   if(!(S.profile.accounts||[]).length)return '';
   const h=moneyHeld();
-  return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">Where your money is<span class="sub">now</span></h2><div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>'+h.list.map(accRow).join('')+heldNotes(h)+'<div class="btns" style="justify-content:flex-start"><button class="btn ghost small" data-act="tab" data-v="accounts">Open bank accounts</button></div></section>';
+  return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">Where your money is<span class="sub">now</span></h2><div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>'+h.list.map(accRow).join('')+heldNotes(h)+'<div class="btns" style="justify-content:flex-start"><button class="btn ghost small" data-act="new-xfer">Move money</button><button class="btn ghost small" data-act="tab" data-v="accounts">Open bank accounts</button></div></section>';
 }
 /* one account on its own: balance, the month's money in and out, and every entry with a running balance */
 function accountPage(a){
@@ -2812,10 +2865,10 @@ function accountPage(a){
     else{t=x.merchant||catName(x.cat);s=catName(x.cat)+' · '+fmtDate(x.d)+(r.set?' · set aside for a goal, still in this account':'')}
     s+=' · balance '+money(r.run);
     const inner=(x.xf?'<span class="badge" style="background:var(--k2)">⇄</span>':badge(x.cat))+'<span class="mid"><span class="t">'+esc(t)+'</span><span class="s">'+esc(s)+'</span></span><span class="amt num" style="color:'+col+'">'+esc(sign+money(x.amt))+'</span>';
-    return x.xf?'<div class="item" style="cursor:default">'+inner+'</div>':'<button class="item" data-act="edit-tx" data-id="'+esc(x.id)+'">'+inner+'</button>';
+    return x.xf?'<button class="item" data-act="edit-xfer" data-id="'+esc(x.xf)+'">'+inner+'</button>':'<button class="item" data-act="edit-tx" data-id="'+esc(x.id)+'">'+inner+'</button>';
   }).join('');
   const sw=(l,v,c)=>'<div class="kpi"><div class="l">'+esc(l)+'</div><div class="v num"'+(c?' style="color:'+c+'"':'')+'>'+esc(money(v))+'</div></div>';
-  return '<section class="hero"><p class="hero-line">'+esc(nameOf(a.id))+' holds <strong class="big num">'+money(balance(a))+'</strong> now</p><p class="muted small" style="margin:0">'+esc(a.type||'')+(a.last4?' · ***'+esc(a.last4):'')+' · opening balance '+esc(money(a.opening||0))+'</p><div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-act="acc-back">‹ All accounts</button><button class="btn" data-act="acc-add" data-id="'+esc(a.id)+'">+ Add entry</button><button class="btn ghost" data-act="edit-acc" data-id="'+esc(a.id)+'">Edit account</button>'+((S.profile.accounts||[]).length>1?'<button class="btn ghost" data-act="new-xfer">Transfer</button>':'')+'</div></section>'
+  return '<section class="hero"><p class="hero-line">'+esc(nameOf(a.id))+' holds <strong class="big num">'+money(balance(a))+'</strong> now</p><p class="muted small" style="margin:0">'+esc(a.type||'')+(a.last4?' · ***'+esc(a.last4):'')+' · opening balance '+esc(money(a.opening||0))+'</p><div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-act="acc-back">‹ All accounts</button><button class="btn" data-act="acc-add" data-id="'+esc(a.id)+'">+ Add entry</button><button class="btn ghost" data-act="edit-acc" data-id="'+esc(a.id)+'">Edit account</button>'+'<button class="btn ghost" data-act="new-xfer">Move money</button></div></section>'
    +'<section class="card" style="display:grid;gap:10px"><div class="btns" style="justify-content:space-between;align-items:center"><button class="btn ghost small" data-act="accm" data-v="-1" aria-label="Earlier month">‹</button><h2 style="margin:0">'+esc(monthName(m))+'</h2><button class="btn ghost small" data-act="accm" data-v="1" aria-label="Later month"'+(isNow?' disabled':'')+'>›</button></div>'
    +'<div class="kpis">'+sw('Start of month',L.opening)+sw('Money in',L.inn,'var(--accent-ink)')+sw('Money out',L.out)+sw('End of month',L.closing)+'</div>'
    +(L.ok?'':'<p class="hint" style="margin:0;color:var(--bad)">The running balance does not match the account balance for this month. Use Check my financial data in Backup and data.</p>')
@@ -2826,7 +2879,7 @@ function accountsTab(){
   const acc=S.profile.accounts;const tot=acc.reduce((s,a)=>s+balance(a),0),ma=mainAcc();
   const cur=ui.accId&&acc.find(a=>a.id===ui.accId);if(cur)return accountPage(cur);
   const h=moneyHeld(),grp=(k,title)=>{const g=h.list.filter(r=>r.k===k);return g.length?'<div class="day"><span>'+esc(title)+'</span><span class="num">'+esc(money(g.reduce((s,r)=>s+r.v,0)))+'</span></div>'+g.map(accRow).join(''):''};
-  return '<section class="hero"><p class="hero-line">Across '+acc.length+' account'+(acc.length===1?'':'s')+' you have <strong class="big num">'+money(tot)+'</strong></p>'+(acc.length?'<div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>':'')+'<div class="btns" style="justify-content:flex-start"><button class="btn" data-act="add-acc">+ Add account</button>'+(acc.length>1?'<button class="btn ghost" data-act="new-xfer">Transfer between accounts</button>':'')+'</div></section>'
+  return '<section class="hero"><p class="hero-line">Across '+acc.length+' account'+(acc.length===1?'':'s')+' you have <strong class="big num">'+money(tot)+'</strong></p>'+(acc.length?'<div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>':'')+'<div class="btns" style="justify-content:flex-start"><button class="btn" data-act="add-acc">+ Add account</button>'+(acc.length?'<button class="btn ghost" data-act="new-xfer">Move money (take out cash, or between accounts)</button>':'')+'</div></section>'
    +'<section class="card"><h2>Accounts<span class="sub">tap an account to see its own transactions</span></h2>'+(acc.length?grp('bank','In banks')+grp('cash','Cash and wallets')+heldNotes(h):'<div class="empty"><strong>Add your first account</strong>Add the opening balance and the last four digits that appear in your bank texts. Balances then update as you record transactions.</div>')+'</section>'
    +(acc.length>1?'<section class="card" style="display:grid;gap:8px"><div class="field"><label for="main-acc">Main account</label><select id="main-acc">'+acc.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===ma?' selected':'')+'>'+esc(a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:''))+'</option>').join('')+'<option value="none"'+(S.profile.payAcc==='none'?' selected':'')+'>Do not link payments to an account</option>'+(ma||S.profile.payAcc==='none'?'':'<option value="" selected>Not chosen yet</option>')+'</select><p class="hint" style="margin:6px 0 0">When you tick a payment as paid, it comes out of this account. It is also the account the Add form suggests.</p></div></section>':'')+(acc.length?reconCard(acc):'');
 }
@@ -2932,19 +2985,54 @@ function payIdx(){
   PI={};allTx().forEach(x=>{if(!x.ref)return;const m=cycOf(x);(PI[x.ref]=PI[x.ref]||{});(PI[x.ref][m]=PI[x.ref][m]||[]).push(x)});
   return PI;
 }
-function instPaid(i,ym){const a=payIdx()[i.id];return !!(a&&a[ym]&&a[ym].length)}
-function instTx(i,ym){const a=payIdx()[i.id];return (a&&a[ym]&&a[ym][0])||null}
+/* An instalment of a lease, a pay-later plan or a seettu is PAID only when the payments recorded for it add up to what was due.
+   Less than that is PART PAID, and the rest is still owed. Each payment made with Mark paid remembers what was due when it was made (due),
+   so a later change of the amount never turns an old paid month into a part-paid one. Cards, income and monthly bills keep the simple rule: any linked entry counts. */
+const INST_PART=t=>t==='lease'||t==='bnpl'||t==='seettu';
+const cur2=v=>Math.round(v*100)/100;
+function instDue(i,ym){return i.type==='bnpl'&&!i.until?amtAt(i,ym):monthAmt(i,ym)}
+function instLinked(i,ym){const a=payIdx()[i.id];return (a&&a[ym])||[]}
+function instDueSnap(i,ym){const l=instLinked(i,ym);for(let k=0;k<l.length;k++)if(+l[k].due>0)return +l[k].due;return instDue(i,ym)}
+function instPart(i,ym){return cur2(instLinked(i,ym).reduce((s,x)=>s+(x.type==='exp'?x.amt:0),0))}
+function instPaid(i,ym){
+  const l=instLinked(i,ym);if(!l.length)return false;
+  if(!INST_PART(i.type))return true;
+  const due=instDueSnap(i,ym);if(!(due>0.005))return true;
+  return instPart(i,ym)>=due-0.005;
+}
+const rowLeft=r=>(r.paid||r.earlier)?0:Math.max(0,cur2(r.amt-(r.part||0)));
+const leftAmt=d=>d.rem>0.005?d.rem:d.amt;
+/* before a lease, pay-later plan or seettu is edited, every payment already made for it keeps the amount that was due at the time, so changing the amount later never changes a past month */
+function stampDue(item){
+  if(!item||!INST_PART(item.type))return;
+  PI=null;
+  allTxRaw().forEach(x=>{if(x.ref===item.id&&x.type==='exp'&&!x.rvd&&!(+x.due>0)){const d=instDue(item,cycOf(x));if(d>0.005)x.due=d}});
+  PI=null;
+}
+/* what was still owed on an instalment at the end of a given day (end is a YYYY-MM-DD date), counting only the payments made by then */
+const rowOwedAt=(r,end)=>{if(r.sd&&r.sd<=end)return 0;if(!r.ip)return (r.paid&&r.tx&&r.tx.d<=end)?0:r.amt;return Math.max(0,cur2(r.amt-r.txs.reduce((s,x)=>s+(x.type==='exp'&&x.d<=end?x.amt:0),0)))};
+function instRem(i,ym){if(!INST_PART(i.type)||instPaid(i,ym))return 0;const due=instDueSnap(i,ym);return Math.max(0,cur2(due-instPart(i,ym)))}
+function instTx(i,ym){const l=instLinked(i,ym);if(!l.length)return null;if(!INST_PART(i.type)||l.length===1)return l[0];return l.slice().sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0)[l.length-1]}
+/* an early settlement is an entry carrying settle:true. While it exists the contract ends in the month of the settlement; delete it and the original schedule is back. */
+function settleOf(i){
+  const key='\u0000s'+i.id,P0=payIdx();if(P0[key]!==undefined)return P0[key];
+  const a=P0[i.id];let s=null;
+  if(a)Object.keys(a).forEach(m=>a[m].forEach(x=>{if(x.settle&&x.type==='exp'&&(!s||m<s.ym))s={ym:m,tx:x}}));
+  return (P0[key]=s);
+}
 const trackFrom=()=>{const m=ymOf(today()),s=S.profile&&S.profile.since;return s&&s>m?s:m};
 function hasSched(i){if(i.type==='card'||i.type==='income')return false;if(i.type==='bnpl'&&!i.until)return false;return !!endYM(i)}
 function instList(i){
   if(!hasSched(i))return [];
   const e=endYM(i),s=startYM(i)||curYM();if(e<s)return [];
-  const n=mDiff(s,e)+1,tf=trackFrom(),out=[];
+  const n=mDiff(s,e)+1,tf=trackFrom(),out=[],st=INST_PART(i.type)?settleOf(i):null;
   /* in the financial cycle view, an instalment with a due day whose due date fell in a cycle before the current one is also "paid earlier" (the same rule as for months before this one) */
   const cyc=cycOn()&&dueDay(i),cf=(S.profile&&S.profile.since&&S.profile.since>curYM())?S.profile.since:curYM();
   for(let k=0;k<n&&k<600;k++){
-    const m=addM(s,k),paid=instPaid(i,m);
-    out.push({n:k+1,total:n,ym:m,amt:monthAmt(i,m),paid,earlier:!paid&&(m<tf||(cyc&&dueLab(i,m)<cf)),tx:instTx(i,m)});
+    const m=addM(s,k),paid0=instPaid(i,m),pt=INST_PART(i.type)?instPart(i,m):0,snap=INST_PART(i.type)&&instLinked(i,m).some(x=>+x.due>0);
+    /* an instalment on or before the month of a confirmed early settlement is closed by it */
+    const sf=!paid0&&st&&m<=st.ym,paid=paid0||sf;
+    out.push({n:k+1,total:n,ym:m,amt:snap?instDueSnap(i,m):monthAmt(i,m),paid,ip:INST_PART(i.type),part:pt,rem:(!paid&&pt>0.005)?instRem(i,m):0,earlier:!paid&&!(pt>0.005)&&(m<tf||(cyc&&dueLab(i,m)<cf)),tx:sf?st.tx:instTx(i,m),txs:instLinked(i,m),sd:(sf||(st&&m===st.ym))?st.tx.d:''});
   }
   return out;
 }
@@ -2970,7 +3058,7 @@ function monthRow(vm){
 }
 const monthsLeft=i=>Math.max(0,(+i.term||0)-paidCount(i));
 function startYM(i){return i.from||((i.type==='lease'||i.type==='seettu')&&i.start?ymOf(i.start):null)}
-function endYM(i){const g=payGoal(i);return g?addM(g.from,g.months-1):baseEndYM(i)}
+function endYM(i){const g=payGoal(i),e=g?addM(g.from,g.months-1):baseEndYM(i);if(INST_PART(i.type)){const s=settleOf(i);if(s&&(!e||s.ym<e))return s.ym}return e}
 function baseEndYM(i){
   if(i.until)return i.until;
   if((i.type==='lease'||i.type==='seettu')&&i.start&&+i.term>0)return addM(ymOf(i.start),(+i.term)-1);
@@ -2991,7 +3079,7 @@ function readChange(){const f=val('i-chfrom'),a=parseFloat(val('i-chamt'));retur
 function owedAt(i,ym,k){
   if(i.type!=='bnpl'&&i.type!=='lease')return 0;
   if(i.type==='bnpl'&&!i.until)return Math.max(0,(+i.amount||0)*((+i.left||0)-pmf(i.freq)*k));
-  return instList(i).reduce((s,r)=>s+((r.paid||r.earlier)?0:((k===0||r.ym>=ym)?r.amt:0)),0);
+  return instList(i).reduce((s,r)=>s+((k===0||r.ym>=ym)?rowLeft(r):0),0);
 }
 function cardPlan(K,poolTotal){
   const cards=(S.profile.items||[]).filter(i=>i.type==='card'),cur=curYM(),start=S.profile.cardStart||cur;
@@ -3166,12 +3254,13 @@ function dueItems(vm){
     }
     const vx=dueYm(i,vm);
     if(!activeAt(i,vx))return;
-    const d={i,kind:i.type,ym:vx,amt:i.type==='income'?amtAt(i,vx):monthAmt(i,vx),paid:instPaid(i,vx)};
-    if(!hasSched(i)&&i.type!=='income'&&!d.paid&&vx<trackFrom())d.earlier=true;
+    const d={i,kind:i.type,ym:vx,amt:i.type==='income'?amtAt(i,vx):monthAmt(i,vx),paid:instPaid(i,vx),part:0,rem:0};
+    if(INST_PART(i.type)){d.part=instPart(i,vx);if(!d.paid&&d.part>0.005)d.rem=instRem(i,vx)}
+    if(!hasSched(i)&&i.type!=='income'&&!d.paid&&!(d.part>0.005)&&vx<trackFrom())d.earlier=true;
     if(hasSched(i)){
       const L=instList(i),r=L.find(x=>x.ym===vx);
       if(!r)return;
-      d.n=r.n;d.total=r.total;d.paid=r.paid;d.earlier=r.earlier;d.nextR=L.find(x=>!x.paid&&x.ym>vx)||null;d.overdue=L.filter(x=>!x.paid&&!x.earlier&&x.ym<vx).length;
+      d.n=r.n;d.total=r.total;d.paid=r.paid;d.earlier=r.earlier;d.part=r.part;d.rem=r.rem;if(r.part>0.005&&!r.paid)d.amt=r.amt;d.nextR=L.find(x=>!x.paid&&x.ym>vx)||null;d.overdue=L.filter(x=>!x.paid&&!x.earlier&&x.ym<vx).length;
     }
     out.push(d);
   });
@@ -3192,11 +3281,13 @@ function dueRow(d){
     else sub=(i.group?esc(i.group)+' · ':'')+'repeats every month, no end date';
     if(i.type==='seettu'&&+i.turn>0&&i.start){const py=addM(ymOf(i.start),i.turn-1);if(py===vm)sub+=' · <b>you receive '+esc(money(+i.pot>0?+i.pot:(+i.amount||0)*(+i.term||0)))+' this month</b>'}
     if(d.earlier)btn='<span class="muted small">Paid earlier</span>';
+    else if(d.rem>0.005)btn=pay(vm,'Pay the rest','',d.rem);
     else btn=d.paid?undo:pay(vm,isInc?'I got this':'Mark paid','');
+    if(d.rem>0.005)sub+=' · <b>'+esc(money(d.part))+' paid, '+esc(money(d.rem))+' still to pay</b>';
   }
   if(d.kind==='card'||hasSched(i))sub+=' · <b>All payments ›</b>';
   const nxt='';
-  const chip=d.earlier?'<span class="pill muted">Paid earlier</span>':d.paid?'<span class="pill good">'+(isInc?'Received':'Paid')+'</span>':(d.kind==='card'&&d.future)?'<span class="pill muted">Planned</span>':'<span class="pill '+(vm<curYM()?'bad':'warn')+'">'+(isInc?'Not received':'Unpaid')+'</span>';
+  const chip=d.earlier?'<span class="pill muted">Paid earlier</span>':(d.rem>0.005)?'<span class="pill warn">Part paid</span>':d.paid?'<span class="pill good">'+(isInc?'Received':'Paid')+'</span>':(d.kind==='card'&&d.future)?'<span class="pill muted">Planned</span>':'<span class="pill '+(vm<curYM()?'bad':'warn')+'">'+(isInc?'Not received':'Unpaid')+'</span>';
   return '<div class="prow due'+(d.paid||d.earlier?' done':'')+'"><button class="edit" data-act="'+((d.kind==='card'||hasSched(i))?'inst':'edit-item')+'" data-id="'+id+'" aria-label="'+((d.kind==='card'||hasSched(i))?'Show all payments of ':'Edit ')+esc(i.name||'')+'"><span class="badge" style="background:'+IT_COLOR[i.type]+'">'+esc((i.name||'?').slice(0,1).toUpperCase())+'</span><span class="mid"><span class="t">'+esc(d.kind==='card'?itTitle(i):i.name)+endDot(i)+' '+chip+'</span><span class="s">'+sub+'</span></span><span class="amt num">'+esc(money(d.amt))+'</span></button><div class="due-b">'+btn+nxt+'</div></div>';
 }
 function monthView(vm,k,mr){
@@ -3204,7 +3295,7 @@ function monthView(vm,k,mr){
   (P.goals||[]).forEach(g=>{const pl=(k>=0&&k<=60)?goalAmt(g,vm,k):0,gt=got(g.id);if(pl>0.005||gt>0.005)gl.push({g,pl,gt})});
   const pays=due.filter(d=>d.kind!=='income');
   const totalN=pays.length+gl.length,paidN=pays.filter(d=>d.paid||d.earlier).length+gl.filter(x=>x.gt>=x.pl-0.005).length;
-  const totalA=pays.reduce((s,d)=>s+d.amt,0)+gl.reduce((s,x)=>s+x.pl,0),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+gl.reduce((s,x)=>s+Math.min(x.gt,x.pl),0);
+  const totalA=pays.reduce((s,d)=>s+d.amt,0)+gl.reduce((s,x)=>s+x.pl,0),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+pays.filter(d=>!d.paid&&!d.earlier).reduce((s,d)=>s+(d.part||0),0)+gl.reduce((s,x)=>s+Math.min(x.gt,x.pl),0);
   const pct=totalA>0?Math.min(100,paidA/totalA*100):0;
   const order=[['card','Credit cards'],['lease',lbl('lease')],['bnpl','Buy now, pay later'],['seettu',lbl('seettu')],['fixed',lbl('fixed')]];
   let rowsH='';
@@ -3214,15 +3305,13 @@ function monthView(vm,k,mr){
   let inH='';
   if(sal>0)inH+='<div class="prow due'+(salGot||salEarly?' done':'')+'"><span class="edit" style="cursor:default"><span class="badge" style="background:var(--accent)">S</span><span class="mid"><span class="t">Salary '+(salGot?'<span class="pill good">Received</span>':salEarly?'<span class="pill muted">Received earlier</span>':'<span class="pill warn">Not received</span>')+'</span><span class="s">'+(salNext()?'Paid on the '+(+P.salary.day||25)+' of '+esc(monthName(addM(vm,-1)))+' for '+esc(monthName(vm)):'Pay day: '+(+P.salary.day||25)+' of the month')+'</span></span><span class="amt num">'+esc(money(sal))+'</span></span><div class="due-b">'+'</div></div>';
   inH+=incs.map(dueRow).join('');
-  /* income received that is not in the plan: listed one by one, so the total above can be checked */
-  const oiL=txs(vm).filter(x=>x.type==='inc'&&!x.card&&NOT_EXTRA.indexOf(x.cat)<0&&x.cat!=='in_refund'&&!x.rpid&&!x.ref).sort((a,b)=>a.d<b.d?-1:1);
-  inH+=oiL.map(x=>'<div class="prow due done"><span class="edit" style="cursor:default"><span class="badge" style="background:var(--accent)">'+esc((x.merchant||catName(x.cat)||'?').slice(0,1).toUpperCase())+'</span><span class="mid"><span class="t">'+esc(x.merchant||catName(x.cat))+' <span class="pill good">Received</span></span><span class="s">'+esc(catName(x.cat))+' · not in your plan · '+esc(fmtDate(x.d))+'</span></span><span class="amt num">'+esc(money(x.amt))+'</span></span><div class="due-b"></div></div>').join('');
+  /* income received outside the plan is not listed here: this page is the plan only, and its Income figure matches this list. It is counted on the Overview and in Transactions. */
   const none=!totalN;
   return '<section class="card"><h2>Payments in '+esc(monthName(vm))+'<span class="sub">'+(totalN?paidN+' of '+totalN+' paid':'nothing due')+'</span></h2>'
     +(totalN?'<div class="bar" role="img" aria-label="'+Math.round(pct)+' percent paid"><i style="width:'+pct+'%;background:var(--accent)"></i></div><div class="small muted" style="margin:6px 0 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Paid '+esc(money(paidA))+' of '+esc(money(totalA))+'</span><span>Still to pay '+esc(money(Math.max(0,totalA-paidA)))+'</span></div>':'')
     +(none?'<div class="empty"><strong>No payments in this month</strong>Add your payments in Edit plan.</div>':rowsH)
     +'<p class="hint" style="margin-top:8px">Each payment starts as unpaid. Press Mark paid only once it has been made. To record a payment paid ahead of time, open All payments and press Mark paid against that month. Press Paid ✓ twice to undo.</p></section>'
-    +((sal>0||incs.length||oiL.length)?'<section class="card"><h2>Money coming in<span class="sub">'+esc(monthName(vm))+'</span></h2>'+inH+'</section>':'');
+    +((sal>0||incs.length)?'<section class="card"><h2>Money coming in<span class="sub">'+esc(monthName(vm))+'</span></h2>'+inH+'</section>':'');
 }
 /* ---------- all payments ---------- */
 function schedView(){
@@ -3231,11 +3320,11 @@ function schedView(){
   const cards=items.filter(i=>i.type==='card'&&(+i.balance||0)>0.5);
   sch.forEach(i=>{
     const L=instList(i);if(!L.length)return;
-    const done=L.filter(r=>r.paid||r.earlier).length,left=L.filter(r=>!r.paid&&!r.earlier).reduce((s,r)=>s+r.amt,0),pct=done/L.length*100,e=endYM(i);
+    const done=L.filter(r=>r.paid||r.earlier).length,left=L.reduce((s,r)=>s+rowLeft(r),0),pct=done/L.length*100,e=endYM(i);
     const lines=L.map(r=>{
       const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
-      const st=r.paid?'<span class="pill good">Paid'+(r.tx?' '+esc(fmtDate(r.tx.d)):'')+'</span>':r.earlier?'<span class="pill muted">Paid earlier</span>':over?'<span class="pill bad">Overdue</span>':now?'<span class="pill warn">Due this month</span>':'<span class="pill muted">Upcoming</span>';
-      const b=r.paid?'<button class="btn ghost small paidb" data-act="unpay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-arm="Tap again to undo">Paid ✓</button>':r.earlier?'':'<button class="btn '+((over||now)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'">Mark paid</button>';
+      const part=!r.paid&&r.rem>0.005,st=r.paid?'<span class="pill good">'+(r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):'')+'</span>':part?'<span class="pill warn">Part paid · '+esc(money(r.rem))+' left</span>':r.earlier?'<span class="pill muted">Paid earlier</span>':over?'<span class="pill bad">Overdue</span>':now?'<span class="pill warn">Due this month</span>':'<span class="pill muted">Upcoming</span>';
+      const b=r.sd?'':r.paid?'<button class="btn ghost small paidb" data-act="unpay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-arm="Tap again to undo">Paid ✓</button>':r.earlier?'':'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>';
       return '<div class="sch'+(r.paid||r.earlier?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+esc(monthName(r.ym,true))+' '+r.ym.slice(0,4)+'</span><span class="sa num">'+esc(money(r.amt))+'</span><span class="ss">'+st+'</span><span class="sb">'+b+'</span></div>';
     }).join('');
     h+='<section class="card"><h2><span>'+esc(i.name)+endDot(i)+'</span><span class="sub">'+esc(i.type==='lease'?lbl('lease'):i.type==='seettu'?lbl('seettu'):i.type==='bnpl'?(i.provider&&i.provider!=='BNPL'?i.provider:'Pay later'):lbl('fixed'))+'</span></h2>'
@@ -3266,22 +3355,22 @@ function planTab(){
   const P=S.profile,items=P.items||[],cur=curYM(),vm=ui.month||cur,k=mDiff(cur,vm),by=t=>items.filter(i=>i.type===t),rows=roadmap(),mr=monthRow(vm),tgt=targetYM();
   const cards=by('card'),leases=by('lease'),bn=by('bnpl'),start=P.cardStart||cur;
   const isNow=vm===cur,when=isNow?'This month':monthName(vm);
-  /* income you received that is not in the plan (an allowance, rent received, a gift...) is part of your income for the month */
-  const oi=otherIn(vm),pbk=paidBack(vm),incT=mr.sal+oi,freeT=mr.free+oi-pbk,base=Math.max(incT,mr.commit+pbk,1);
+  /* My plan shows the plan only: planned income and planned payments. Extra income received and money paid back outside the plan are on the Overview. */
+  const outside=otherIn(vm)>0.005||paidBack(vm)>0.005,incT=mr.sal,freeT=mr.free,base=Math.max(incT,mr.commit,1);
   const T={parts:PART_LIST.map(p=>({n:p[1]==='lease'?lbl('lease'):p[0],t:p[1],v:mr.parts[p[1]]}))};
-  const seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(pbk>0.005?[{n:'Paid back, not in plan',v:pbk,c:'var(--warn)',t:'owed'}]:[]).concat(freeT>0?[{n:'Left after payments',v:freeT,c:'var(--accent)',t:'free'}]:[]);
+  const seg=T.parts.filter(p=>p.v>0).map(p=>({n:p.n,v:p.v,c:IT_COLOR[p.t],t:p.t})).concat(freeT>0?[{n:'Left after payments',v:freeT,c:'var(--accent)',t:'free'}]:[]);
   const line=!incT?'Add your salary to see what is left after your payments.':freeT>=0?(isNow?'This month':esc(monthName(vm)))+' payments leave <strong class="big num">'+money(freeT)+'</strong> of your income.':(isNow?'This month':'In '+esc(monthName(vm))+',')+' your payments are <strong class="big num">'+money(-freeT)+'</strong> more than your income.';
   /* "Paid so far" counts the savings goals too, because "All payments" does */
-  const due=dueItems(vm),pays=due.filter(d=>d.kind!=='income'),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+(P.goals||[]).reduce((s,g)=>{const pl=(k>=0&&k<=60)?goalAmt(g,vm,k):0,gt=refTx(vm).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0);return s+Math.min(gt,pl)},0);
+  const due=dueItems(vm),pays=due.filter(d=>d.kind!=='income'),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+pays.filter(d=>!d.paid&&!d.earlier).reduce((s,d)=>s+(d.part||0),0)+(P.goals||[]).reduce((s,g)=>{const pl=(k>=0&&k<=60)?goalAmt(g,vm,k):0,gt=refTx(vm).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0);return s+Math.min(gt,pl)},0);
   /* the Overview's figure, shown here as well so the two pages can be compared: Left after payments is before everyday spending, Available to spend is after it */
   const bn0=budgetInfo(vm),availNow=(bn0.base>0||bn0.B>0)?'<p class="hint" style="margin:8px 0 0"><b>Available to spend now: '+esc(money(Math.max(0,bn0.left)))+'</b>, the same figure as on the Overview. It starts from your monthly budget, adds extra income and what carried over, and takes off what you have spent so far. <button type="button" class="linkb" data-act="tile" data-v="spend">How is this worked out?</button></p>':'';
   const note0=k<0?'<p class="hint" style="margin:6px 0 0">This month has passed. It shows what was planned and what you marked as paid.</p>':k>60?'<p class="hint" style="margin:6px 0 0">This month is more than five years ahead, so only your fixed payments are shown.</p>':'';
   const note=(cycOn()?cycPlanNote(vm):'')+note0;
   const credNote=cards.map(i=>({i,c:cardCredit(i)})).filter(x=>x.c>0.005).map(x=>'<p class="hint" style="margin:6px 0 0"><b>Credit with '+esc(itTitle(x.i))+':</b> you have a credit of '+esc(money(x.c))+' with this card (paid or refunded more than you owed). It shows as 0 owed and is used up by your next purchases on it. Check it against your card statement.</p>').join('');
   const hero='<section class="hero"><p class="hero-line">'+line+'</p>'
-    +'<div class="kpis"><div class="kpi"><div class="l">Income</div><div class="v num">'+money(incT)+'</div></div><div class="kpi"><div class="l">All payments</div><div class="v num">'+money(mr.commit)+'</div></div>'+(pbk>0.005?'<div class="kpi"><div class="l">Paid back, not in plan</div><div class="v num">'+money(pbk)+'</div></div>':'')+'<div class="kpi"><div class="l">Left after payments</div><div class="v num">'+money(freeT)+'</div></div><div class="kpi"><div class="l">Paid so far</div><div class="v num">'+money(paidA)+'</div></div></div>'
+    +'<div class="kpis"><div class="kpi"><div class="l">Income</div><div class="v num">'+money(incT)+'</div></div><div class="kpi"><div class="l">All payments</div><div class="v num">'+money(mr.commit)+'</div></div>'+'<div class="kpi"><div class="l">Left after payments</div><div class="v num">'+money(freeT)+'</div></div><div class="kpi"><div class="l">Paid so far</div><div class="v num">'+money(paidA)+'</div></div></div>'
     +(seg.length?segHtml(seg,base,vm):'')
-    +availNow+note+credNote+'<div class="btns" style="justify-content:flex-start"><button class="btn" data-act="add-pay">+ Add a payment</button><button class="btn ghost" data-act="plan-settings">Salary and pay-off plan</button><button class="btn ghost" data-act="customize">Customize my plan</button></div></section>';
+    +(outside?'<p class="hint" style="margin:8px 0 0">This page shows only your plan. Extra income, and money you paid back outside the plan, are counted on the Overview.</p>':'')+availNow+note+credNote+'<div class="btns" style="justify-content:flex-start"><button class="btn" data-act="add-pay">+ Add a payment</button><button class="btn ghost" data-act="plan-settings">Salary and pay-off plan</button><button class="btn ghost" data-act="customize">Customize my plan</button></div></section>';
   const views=[['month',when],['sched','All payments'],['road','Month by month'],['edit','Edit plan']];
   const pv=views.some(v=>v[0]===ui.pv)?ui.pv:'month';
   const tabs='<div class="pseg" role="tablist" aria-label="Choose a view">'+views.map(v=>'<button role="tab" data-act="pv" data-v="'+v[0]+'" aria-selected="'+(v[0]===pv)+'">'+esc(v[1])+'</button>').join('')+'</div>';
@@ -3332,7 +3421,7 @@ function planTab(){
   return hero+tabs+body;
 }
 function bnplInUse1(i){
-  if(i.until)return instList(i).reduce((s,r)=>s+((r.paid||r.earlier)?0:r.amt),0);
+  if(i.until)return instList(i).reduce((s,r)=>s+rowLeft(r),0);
   const cur=curYM(),e=endYM(i);if(!e)return 0;const st=startYM(i),from=(st&&st>cur)?st:cur,rem=mDiff(from,e)+1;return rem>0?amtAt(i)*rem:0;
 }
 function bnplInUse(){return (S.profile.items||[]).filter(i=>i.type==='bnpl').reduce((s,i)=>s+bnplInUse1(i),0)}
@@ -3452,7 +3541,7 @@ function saveCredit(b){
   if(old&&old.changes&&old.changes.length)it.changes=old.changes;
   if(fin>0){it.fin=fin;if(rate>0)it.rate=rate}   /* optional and only what was typed; nothing is ever filled in for the owner */
   if(!S.profile.items)S.profile.items=[];
-  if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
+  if(old){stampDue(old);Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
   return '';
 }
 function creditSync(id){
@@ -3557,7 +3646,7 @@ function goalCtx(i){
       payFor:mm=>Math.ceil(needPay(i,mm)),monthsFor:p=>cardMonthsFor(bal,r,p)};
   }
   /* what is still to pay from this month on (anything paid already, or paid before you started, is left out) */
-  const L=instList(i).filter(r=>r.ym>=cur&&!r.paid&&!r.earlier),R=L.reduce((a,r)=>a+r.amt,0),be=baseEndYM(i),bs=startYM(i);
+  const L=instList(i).filter(r=>r.ym>=cur&&!r.paid&&!r.earlier),R=L.reduce((a,r)=>a+rowLeft(r),0),be=baseEndYM(i),bs=startYM(i);
   return{card:false,i,R,amt:L.length?L[0].amt:0,m:L.length,from:L.length?L[0].ym:cur,startYM:bs,endYM:be,n:(bs&&be)?mDiff(bs,be)+1:0,baseAmt:+i.amount||0,
     payFor:mm=>Math.ceil(R/mm*100)/100,monthsFor:p=>Math.max(1,Math.ceil(R/p-1e-9))};
 }
@@ -3744,7 +3833,7 @@ function rpTab(){
 }
 function rpCard(){
   const T=rpTotals();if(!T.rec.length&&!T.pay.length)return '';
-  return '<section class="card"><h2>Receivables &amp; payables<button class="btn ghost small" data-act="tab" data-v="rp">Open</button></h2><div class="kpis"><div class="kpi"><div class="l">Owed to me</div><div class="v num">'+money(T.r)+'</div></div><div class="kpi"><div class="l">I owe</div><div class="v num">'+money(T.p)+'</div></div></div></section>';
+  return '<section class="card"><h2>Money owed to you and by you<button class="btn ghost small" data-act="tab" data-v="rp">Open</button></h2><div class="kpis"><div class="kpi"><div class="l">Owed to me</div><div class="v num">'+money(T.r)+'</div></div><div class="kpi"><div class="l">I owe</div><div class="v num">'+money(T.p)+'</div></div></div></section>';
 }
 function rpSheet(d){
   const isNew=!d.id,rec=d.kind==='rec';
@@ -3834,7 +3923,7 @@ function plHtml(){
   const grp=GROUPS.map(g=>{const cs=CATS.filter(c=>c.g===g.id&&d.exp[c.id]);if(!cs.length)return '';const t=cs.reduce((a,c)=>a+d.exp[c.id],0);return R(g.n,t)+cs.map(c=>R(c.n,d.exp[c.id],'sub')).join('')}).join('');
   const credRows=Object.keys(d.cred).sort((a,b)=>d.cred[b]-d.cred[a]).map(k=>R(k,d.cred[k],'sub'));
   const fixRows=CATS.filter(c=>d.fix[c.id]).map(c=>R(c.n,d.fix[c.id],'sub'));
-  const due=dueItems(m).filter(x=>(x.kind==='card'||x.kind==='lease'||x.kind==='bnpl')&&!x.paid&&!x.earlier&&x.amt>0.005),dueT=due.reduce((a,x)=>a+x.amt,0);
+  const due=dueItems(m).filter(x=>(x.kind==='card'||x.kind==='lease'||x.kind==='bnpl')&&!x.paid&&!x.earlier&&x.amt>0.005),dueT=due.reduce((a,x)=>a+leftAmt(x),0);
   const none='<tr><td class="muted">Nothing recorded</td><td></td></tr>';
   const income='<div>'+H('Income (money in)')+tbl((incRows.length?incRows:[none]).concat([R('Total income',d.incT,'tot')]))+(d.other>0?'<p class="hint">Also received '+esc(money(d.other))+' as money returned to you (a repaid loan, or a seettu payout, which is your own saving coming back). It is not counted as income.</p>':'')+'</div>';
   const spend='<div>'+H('Everyday spending')+tbl([grp||none,R('Total everyday spending',d.exT,'tot')])+'</div>';
@@ -3896,9 +3985,9 @@ function stmtCsv(){
   if(ui.sv==='fp'){
     rows.push(['As at',today(),'']);
     bs.accs.forEach(a=>rows.push(['Assets',a.name,a.v]));bs.goals.filter(a=>!a.em).forEach(a=>rows.push(['Assets',a.name+' (held separately)',a.v]));bs.goals.filter(a=>a.em).forEach(a=>rows.push(['Included in accounts',a.name+' (set aside)',a.v]));
-    rows.push(['Assets','Receivables',bs.rec]);bs.seet.items.filter(o=>o.asset>0.005).forEach(o=>rows.push(['Assets','Seettu ('+o.name+'): money paid in, expected back (estimate)',o.asset]));rows.push(['Assets','Total assets',bs.assets]);
+    rows.push(['Assets','Money owed to you',bs.rec]);bs.seet.items.filter(o=>o.asset>0.005).forEach(o=>rows.push(['Assets','Seettu ('+o.name+'): money paid in, expected back (estimate)',o.asset]));rows.push(['Assets','Total assets',bs.assets]);
     cb.groups.forEach(g=>{g.rows.forEach(r=>rows.push(['Liabilities - '+g.label,r.name,r.v]));rows.push(['Liabilities - '+g.label,'Subtotal',g.total])});
-    rows.push(['Liabilities','Payables',bs.pay]);bs.seet.items.filter(o=>o.liab>0.005).forEach(o=>rows.push(['Liabilities','Seettu ('+o.name+'): contributions still to pay after your payout'+(o.est?' (estimate)':''),o.liab]));rows.push(['Liabilities','Total liabilities',bs.liab]);
+    rows.push(['Liabilities','Money you owe to people',bs.pay]);bs.seet.items.filter(o=>o.liab>0.005).forEach(o=>rows.push(['Liabilities','Seettu ('+o.name+'): contributions still to pay after your payout'+(o.est?' (estimate)':''),o.liab]));rows.push(['Liabilities','Total liabilities',bs.liab]);
     rows.push(['Net worth',bs.seet.asset>0.005?'Includes a seettu estimate':'',bs.net]);
     bs.seet.memo.forEach(m=>rows.push(['Memo (not counted in net worth)',m.name+': '+m.why,m.v]));
     {const fi=futureInterest();if(fi.n)rows.push(['Memo (estimate)','Future interest inside the credit still owed, from the amounts borrowed and rates entered',fi.est])}
@@ -3961,9 +4050,10 @@ function toast(m,ms){
 }
 function helpSheet(){
   return head('How to use Monthra')
-   +'<div class="help"><h3>Every day</h3><ol><li>When you spend or get money, press the blue <b>+ Add</b> button.</li><li>Type <b>how much</b> and <b>what it was for</b>. The type of spending is chosen for you.</li><li>Press <b>Save</b>. That is all.</li></ol>'
-   +'<h3>Every month</h3><ol><li>When you pay a bill, a card or a loan, open <b>My plan</b> and press <b>Mark paid</b> next to it. Each month starts as unpaid. Use the arrows at the top to move to another month, and <b>All payments</b> to tick off every payment, even ones you paid early.</li><li>Look at <b>Home</b>. Green means you are doing well. Orange means be careful. Red means act now.</li><li>At the end of the month, open <b>Statement</b> to print or save a report.</li></ol>'
-   +'<h3>Good to know</h3><ul><li><b>Left after payments</b> is your income minus everything you must pay.</li><li><b>Available to spend</b> is your monthly budget, plus any extra income you record, plus what was left over from last month (or minus what you overspent), minus what you have spent. Your salary is not counted twice.</li><li>If you have no loans or payment plans, leave that part empty. Nothing is planned for it.</li><li>On <b>My plan</b>, press <b>Customize my plan</b> to add a loan, lease or payment plan, and to choose which credit types you want to see.</li><li>On <b>Transactions</b>, tick entries to mark them, then delete them together. Press <b>Undo</b> straight away if you change your mind.</li><li>'+(cloudOn()&&cloudSess()?'Your numbers are saved in your online account, so they open on any device where you log in. Use <b>Backup and data</b> in the menu to download a backup now and then.':'Your numbers are saved in this browser on this device. Use the same browser, and use <b>Backup and data</b> in the menu to download a backup now and then.')+'</li><li><b>Word meanings</b> explains money words such as EPF, APIT and seettu.</li></ul></div>'
+   +'<div class="btns" style="justify-content:flex-start;margin-bottom:6px"><button class="btn" data-act="tasks">What do you want to do?</button></div>'
+   +'<div class="help"><h3>Every day</h3><ol><li>When you spend or get money, press the blue <b>+ Add</b> button. If you took cash out of the bank, or moved money between your own accounts, choose <b>Move money</b> at the top of that screen.</li><li>Type <b>how much</b> and <b>what it was for</b>. The type of spending is chosen for you.</li><li>Press <b>Save</b>. That is all.</li></ol>'
+   +'<h3>Every month</h3><ol><li>When you pay a bill, a card or a loan, open <b>My plan</b> and press <b>Mark paid</b> next to it. Each month starts as unpaid. Use the arrows at the top to move to another month, and <b>All payments</b> to tick off every payment, even ones you paid early.</li><li>Look at the <b>Overview</b>. Green means you are doing well. Orange means be careful. Red means act now.</li><li>At the end of the month, open <b>Statement</b> to print or save a report.</li></ol>'
+   +'<h3>Good to know</h3><ul><li><b>Left after payments</b> is your income minus everything you must pay.</li><li><b>Moving your own money</b> (for example taking 5,000 out of a bank account with 20,000 as cash) is not spending. Bank 15,000 plus Cash 5,000 is still 20,000.</li><li><b>Available to spend</b> is your monthly budget, plus any extra income you record, plus what was left over from last month (or minus what you overspent), minus what you have spent. Your salary is not counted twice.</li><li>If you have no loans or payment plans, leave that part empty. Nothing is planned for it.</li><li>On <b>My plan</b>, press <b>Customize my plan</b> to add a loan, lease or payment plan, and to choose which credit types you want to see.</li><li>On <b>Transactions</b>, tick entries to mark them, then delete them together. Press <b>Undo</b> straight away if you change your mind.</li><li>'+(cloudOn()&&cloudSess()?'Your numbers are saved in your online account, so they open on any device where you log in. Use <b>Backup and data</b> in the menu to download a backup now and then.':'Your numbers are saved in this browser on this device. Use the same browser, and use <b>Backup and data</b> in the menu to download a backup now and then.')+'</li><li><b>Word meanings</b> explains money words such as EPF, APIT and seettu.</li></ul></div>'
    +'<div class="btns"><button class="btn ghost" data-act="tour">Show me around</button><button class="btn" data-act="close">Got it</button></div>';
 }
 const TOUR=[
@@ -3996,9 +4086,10 @@ function txSheet(d){
   const isNew=!d.id,t=d.type||'exp',accs=S.profile.accounts,ex=exampleSMS(),lockType=!isNew&&!!(d.ref||d.rpid||d.card);
   const openMore=!isNew&&!!(d.note||d.via||d.acc||d.t);
   return head(isNew?'Add money spent or received':'Edit this entry')
-   +'<div class="seg big" role="radiogroup" aria-label="Type"><label><input type="radio" name="f-type" value="exp"'+(t==='exp'?' checked':'')+(lockType?' disabled':'')+'><span>I spent money</span></label><label><input type="radio" name="f-type" value="inc"'+(t==='inc'?' checked':'')+(lockType?' disabled':'')+'><span>I got money</span></label></div>'
+   +'<div class="seg big" role="radiogroup" aria-label="Type"><label><input type="radio" name="f-type" value="exp"'+(t==='exp'?' checked':'')+(lockType?' disabled':'')+'><span>I spent money</span></label><label><input type="radio" name="f-type" value="inc"'+(t==='inc'?' checked':'')+(lockType?' disabled':'')+'><span>I got money</span></label>'+(isNew?'<button type="button" class="segb" data-act="new-xfer">Move money</button>':'')+'</div>'
+   +(isNew?'<p class="hint" style="margin:-4px 0 0">Took cash out of the bank, or moving money between your own accounts? Press <b>Move money</b>.</p>':'')
    +(lockType?'<p class="hint" style="margin:0">This entry is linked to your plan or to a credit card, so its type is fixed. You can still change the amount, date and details: Monthra updates the balance for you.</p>':'')
-   +repeatRow(isNew&&t==='exp'&&!d.merchant&&d.amt==null)+(isNew&&(S.profile.accounts||[]).length>1?'<button type="button" class="btn ghost small" data-act="new-xfer" style="justify-self:start">Moving money between your accounts? Record a transfer</button>':'')
+   +repeatRow(isNew&&t==='exp'&&!d.merchant&&d.amt==null)
    +'<div class="row2"><div class="field"><label for="f-amt">How much? (Rs.)</label><input id="f-amt" type="number" inputmode="decimal" min="0" step="0.01" value="'+(d.amt!=null?esc(d.amt):'')+'"></div><div class="field"><label for="f-merchant">What was it for?</label><input id="f-merchant" type="text" maxlength="80" placeholder="e.g. Keells, bus fare, salary" value="'+esc(d.merchant||'')+'"></div></div>'
    +'<div class="row2"><div class="field"><label for="f-cat">Type of spending</label><select id="f-cat" data-auto="'+(isNew?'1':'0')+'">'+catOptions(t,d.cat)+'</select></div><div class="field"><label for="f-date">Date</label><input id="f-date" type="date" value="'+esc(d.d||today())+'"></div></div>'+(cycOn()?'<p class="hint" id="f-cyc" aria-live="polite">'+cycHint(d.d||today())+'</p><div class="field"><label for="f-fund">Count this in</label><select id="f-fund">'+fundOptions(d.d||today(),d.fund)+'</select><p class="hint" style="margin:4px 0 0">Leave it on the period of its date. Change it only if the money truly belongs to another period, for example a bonus received on the 29th that you want in the next cycle.</p></div>':'')
    +'<details class="more-opts"'+(openMore?' open':'')+'><summary>More options: bank text, account, time, note</summary><div style="display:grid;gap:12px">'
@@ -4019,6 +4110,11 @@ const HELP={
  'f-sms':['Paste the text message your bank sent you. Then press Read the text and the boxes above are filled in for you.','Your a/c ***4417 was debited Rs. 1,250.50 at KEELLS SUPER on 11/11 18:42.'],
  'f-acc':['The bank account or wallet the money came out of, or went into.','Commercial Bank ***1234'],
  'f-time':['Optional. The time it happened, if you know it.','6:42 PM'],
+ 'xf-amt':['How much money you are moving. Moving your own money is not spending and not income.','5000'],
+ 'xf-date':['The day you moved it. Today is filled in for you.','Today'],
+ 'xf-from':['The account the money leaves. For cash you took out of the bank, choose the bank account.','Commercial Bank ***1234'],
+ 'xf-to':['The account the money goes into. For cash you took out of the bank, choose Cash in hand. If you have no cash account yet, choose Cash in hand (new) and Monthra makes it for you.','Cash in hand'],
+ 'xf-note':['Optional. Anything you want to remember.','ATM withdrawal'],
  'f-via':['Optional. How you paid.','Debit card, Cash, LankaQR'],
  'f-note':['Optional. Anything you want to remember.','Birthday gift for Amma'],
  's-name':['The name of the service.','Netflix'],
@@ -4265,9 +4361,9 @@ function renderSheet(){
   const appEl=document.getElementById('app');
   if(!ui.sheet){el.hidden=true;el.innerHTML='';if(appEl)appEl.inert=!!document.getElementById('legal-gate');const lg0=document.getElementById('legal-gate');if(lg0)lg0.inert=false;return}
   const k=ui.sheet.kind,d=ui.sheet.data||{};let h='';
-  if(k==='custom')h=customSheet();else if(k==='help')h=helpSheet();else if(k==='tour')h=tourSheet();else if(k==='cloud')h=cloudSheet();else if(k==='credit')h=creditSheet(d);else if(k==='more')h=moreSheet();else if(k==='theme')h=themeSheet();else if(k==='tx')h=txSheet(d);else if(k==='item')h=itemSheet(d);else if(k==='rp')h=rpSheet(d);else if(k==='goal')h=goalSheet(d);else if(k==='goalpay')h=goalPaySheet(d);else if(k==='recon')h=reconSheet(d);else if(k==='restoreprev')h=restorePrevSheet();else if(k==='xfer')h=xferSheet(d);else if(k==='cardpay')h=cardPaySheet(d);else if(k==='cardrev')h=cardRevSheet(d);else if(k==='mainacc')h=mainAccSheet();else if(k==='settle')h=settleSheet(d);else if(k==='planset')h=plansetSheet();else if(k==='choose')h=chooseSheet();else if(k==='profile')h=profileSheet();else if(k==='sub')h=subSheet(d);else if(k==='acc')h=accSheet(d);else if(k==='tile')h=tileSheet(d);else if(k==='cmd')h=cmdSheet();else if(k==='data')h=dataSheet();else if(k==='datacheck')h=dataCheckSheet();else if(k==='pw')h=pwSheet();else if(k==='inst')h=instSheet(d);else if(k==='legal')h=legalSheet(d);else if(k==='news')h=newsSheet();else h=settingsSheet();
+  if(k==='custom')h=customSheet();else if(k==='help')h=helpSheet();else if(k==='tour')h=tourSheet();else if(k==='cloud')h=cloudSheet();else if(k==='credit')h=creditSheet(d);else if(k==='more')h=moreSheet();else if(k==='theme')h=themeSheet();else if(k==='tx')h=txSheet(d);else if(k==='item')h=itemSheet(d);else if(k==='rp')h=rpSheet(d);else if(k==='goal')h=goalSheet(d);else if(k==='goalpay')h=goalPaySheet(d);else if(k==='recon')h=reconSheet(d);else if(k==='restoreprev')h=restorePrevSheet();else if(k==='xfer')h=xferSheet(d);else if(k==='cardpay')h=cardPaySheet(d);else if(k==='cardrev')h=cardRevSheet(d);else if(k==='mainacc')h=mainAccSheet();else if(k==='settle')h=settleSheet(d);else if(k==='planset')h=plansetSheet();else if(k==='choose')h=chooseSheet();else if(k==='profile')h=profileSheet();else if(k==='sub')h=subSheet(d);else if(k==='acc')h=accSheet(d);else if(k==='tile')h=tileSheet(d);else if(k==='cmd')h=cmdSheet();else if(k==='tasks')h=taskSheet();else if(k==='data')h=dataSheet();else if(k==='datacheck')h=dataCheckSheet();else if(k==='pw')h=pwSheet();else if(k==='inst')h=instSheet(d);else if(k==='closeearly')h=closeEarlySheet(d);else if(k==='legal')h=legalSheet(d);else if(k==='news')h=newsSheet();else h=settingsSheet();
   el.innerHTML='<div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">'+h+'</div>';el.hidden=false;addInfoIcons(el);blurAmounts(el);
-  if(k==='item'&&d.type==='seettu')seettuSync('init');else if(k==='goal')goalSync('init');
+  if(k==='item'&&d.type==='seettu')seettuSync('init');else if(k==='goal')goalSync('init');else if(k==='xfer')xferInfo();
   const first=el.querySelector('textarea,input:not([type=radio]),select');if(first&&k!=='settings'&&!(d.id))first.focus();
   /* keep the keyboard and screen reader inside the open pop-up: the page behind is switched off until it closes */
   if(appEl)appEl.inert=true;const lg1=document.getElementById('legal-gate');if(lg1)lg1.inert=true;
@@ -4280,6 +4376,27 @@ const head=(t)=>{
 function trow(a,v,cls,sub,id){
   const inner='<span>'+esc(a)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><b class="num">'+v+(id?'<span class="go">›</span>':'')+'</b>';
   return id?'<button type="button" class="trow'+(cls?' '+cls:'')+'" data-act="inst" data-id="'+esc(id)+'" aria-label="'+esc('Show all payments of '+a)+'">'+inner+'</button>':'<div class="trow'+(cls?' '+cls:'')+'">'+inner+'</div>';
+}
+/* the early-settlement box of a lease or pay-later plan: close it with the figure your lender confirmed, or undo that */
+function settleBox(i){
+  if(i.type!=='lease'&&i.type!=='bnpl')return '';
+  const s=INST_PART(i.type)?settleOf(i):null;
+  if(s)return '<div class="hint" style="margin:8px 0"><b>Settled early.</b> '+esc(money(s.tx.amt))+' was paid on '+esc(fmtDate(s.tx.d))+', and the payments after '+esc(monthName(s.ym))+' are no longer due. Your earlier payments stay in your history. <button class="btn ghost small" data-act="undo-close-early" data-id="'+esc(i.id)+'" data-arm="Tap again to undo">Undo the settlement</button></div>';
+  if(!(endYM(i)))return '';
+  return '<div style="margin:8px 0"><button class="btn ghost small" data-act="close-early" data-id="'+esc(i.id)+'">Settle early</button><p class="hint" style="margin:6px 0 0">Use this only when your lender has confirmed a settlement figure. An extra payment on its own does not end the contract.</p></div>';
+}
+function closeEarlySheet(d){
+  const i=(S.profile.items||[]).find(x=>x.id===d.id);
+  if(!i)return head('Settle early')+'<div class="empty">This item was not found.</div><div class="btns"><button class="btn ghost" data-act="close">Close</button></div>';
+  const A=S.profile.accounts||[],nmx=a=>a.bank+(a.name?' · '+a.name:'')+(a.last4?' ***'+a.last4:''),def=mainAcc();
+  const opt='<option value="">Choose</option>'+A.map(a=>'<option value="'+esc(a.id)+'"'+(def===a.id?' selected':'')+'>'+esc(nmx(a))+'</option>').join('');
+  return head('Settle '+i.name+' early')
+   +'<p class="hint">Use this only when your lender has given you a settlement figure and you have paid it. It records the payment, ends the contract in the month you choose, and keeps every earlier payment in your history. If you only paid some extra, do not use this. Mark that as a normal payment instead. You can undo the settlement later.</p>'
+   +'<div class="row2"><div class="field"><label for="ce-amt">Settlement amount (from your lender)</label><input id="ce-amt" type="number" inputmode="decimal" min="0" step="0.01"></div><div class="field"><label for="ce-date">Date paid</label><input id="ce-date" type="date" value="'+esc(today())+'"></div></div>'
+   +'<div class="field"><label for="ce-acc">Paid from</label><select id="ce-acc">'+opt+'</select></div>'
+   +'<div class="field"><label for="ce-note">Of which interest and fees, or your lender\'s reference (optional)</label><input id="ce-note" type="text" maxlength="120" placeholder="e.g. quote ref 4411, fees 2,500"></div>'
+   +'<label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="ce-ok"><span>My lender has confirmed this settlement figure.</span></label>'
+   +'<div id="f-err" class="bad-t small" aria-live="polite"></div><div class="btns"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="save-close-early" data-id="'+esc(i.id)+'">Save settlement</button></div>';
 }
 function instSheet(d){
   const i=(S.profile.items||[]).find(x=>x.id===d.id);
@@ -4306,11 +4423,11 @@ function instSheet(d){
   }else{
     const L=instList(i),spl=instSplit(i),splRow={};if(spl&&spl.rows)spl.rows.forEach(x=>{splRow[x.ym]=x});
     L.forEach(r=>{
-      total++;const dn=r.paid||r.earlier;if(dn)done++;else left+=r.amt;
+      total++;const dn=r.paid||r.earlier,part=!dn&&r.rem>0.005;if(dn)done++;else left+=rowLeft(r);
       const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
-      const st=r.paid?pill('Paid'+(r.tx?' '+esc(fmtDate(r.tx.d)):''),'good'):r.earlier?pill('Paid earlier','muted'):over?pill('Overdue','bad'):now?pill('Due this month','warn'):pill('Upcoming','muted');
+      const st=r.paid?pill((r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):''),'good'):part?pill('Part paid · '+M(r.rem)+' left','warn'):r.earlier?pill('Paid earlier','muted'):over?pill('Overdue','bad'):now?pill('Due this month','warn'):pill('Upcoming','muted');
       const sx=splRow[r.ym],sxt=sx?'<small class="muted" style="display:block">interest about '+M(sx.int)+' (estimate)</small>':'';
-      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&hasSched(i)?'<button class="btn '+((over||now)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'">Mark paid</button>':'')+'</span></div>';
+      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&hasSched(i)?'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>':'')+'</span></div>';
       lastYM=r.ym;
     });
     pct=total?done/total*100:0;
@@ -4322,7 +4439,8 @@ function instSheet(d){
   return head(i.type==='card'?itTitle(i):i.name)+'<div class="small muted" style="margin-top:-6px">'+esc(kind)+'</div>'
     +'<div class="bar" role="img" aria-label="'+Math.round(pct)+' percent paid"><i style="width:'+pct+'%;background:var(--accent)"></i></div>'+sumH
     +(lines?'<div class="schl ilist">'+lines+'</div>':'<div class="empty">No payments to show yet.</div>')
-    +'<p class="hint">Paid earlier means it was paid before you started using Monthra. Mark a payment as paid in My plan when you really pay it.</p>'
+    +'<p class="hint">Paid earlier means it was paid before you started using Monthra. Mark a payment as paid in My plan when you really pay it. A payment that is less than what was due shows as Part paid, and Pay the rest adds the difference.</p>'
+    +settleBox(i)
     +'<div class="btns">'+back+'<button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="edit-item" data-id="'+esc(i.id)+'">Edit</button><button class="btn" data-act="tab" data-v="plan">Open My plan</button></div>';
 }
 function segHtml(seg,base,m){
@@ -4336,7 +4454,7 @@ function segSheet(t,m){
   const pl=PART_LIST.find(x=>x[1]===t),name=t==='free'?'Left after payments':t==='owed'?'Paid back, not in plan':(t==='lease'?lbl('lease'):(pl?pl[0]:'Details'));
   let body='';
   if(t==='free'){
-    const oi=otherIn(m),ow=owedPaid(m),op=outsidePay(m),fr=mr.free+oi-ow-op;
+    const po=ui.tab==='plan',oi=po?0:otherIn(m),ow=po?0:owedPaid(m),op=po?0:outsidePay(m),fr=mr.free+oi-ow-op;   /* My plan is the plan only; the Overview adds income and payments outside it */
     body=R('Income for '+monthName(m)+' (salary and planned income)',M(mr.sal))+(oi>0.005?R('Other income received','+ '+M(oi),'','Not in your plan, for example an allowance or rent received'):'')+R('All payments','- '+M(mr.commit))+(ow>0.005?R('Money you owed, paid back','- '+M(ow),'','Not in your plan'):'')+(op>0.005?R('Other payments outside your plan','- '+M(op),'','Typed in beyond what your plan still had unpaid'):'')+R('Left after payments',M(fr),'tot'+(fr<0?' bad':''));
   }else if(t==='owed'){
     const ow=owedPaid(m),op=outsidePay(m),pays=txs(m).filter(x=>x.type==='exp'&&!x.card&&(x.rpid||(x.cat==='repay'&&!x.ref)));
@@ -4344,7 +4462,7 @@ function segSheet(t,m){
   }else{
     let list=[];
     if(t==='goal')(P.goals||[]).forEach(g=>{const v=(k>=0&&k<=60)?goalAmt(g,m,k):0;if(v>0.005)list.push({n:g.name,v,s:'Savings goal'})});
-    else dueItems(m).filter(x=>x.kind===t).forEach(x=>list.push({id:(x.kind==='card'||hasSched(x.i))?x.i.id:'',n:x.kind==='card'?itTitle(x.i):x.i.name,v:x.amt,s:(x.paid||x.earlier)?'Paid':((x.kind==='card'&&x.future)?'Planned':'To pay')+(x.total?' · payment '+x.n+' of '+x.total:'')}));
+    else dueItems(m).filter(x=>x.kind===t).forEach(x=>list.push({id:(x.kind==='card'||hasSched(x.i))?x.i.id:'',n:x.kind==='card'?itTitle(x.i):x.i.name,v:x.amt,s:(x.paid||x.earlier)?'Paid':(x.rem>0.005?'Part paid, '+money(x.rem)+' to pay':(x.kind==='card'&&x.future)?'Planned':'To pay')+(x.total?' · payment '+x.n+' of '+x.total:'')}));
     list.sort((a,b)=>b.v-a.v);
     const tot=mr.parts[t]||0;
     body=list.length?list.map(x=>R(x.n,M(x.v),'',x.s,x.id)).join('')+R('Total',M(tot),'tot',mr.sal?Math.round(tot/mr.sal*100)+'% of your income':''):'<div class="empty">Nothing in this group for '+esc(monthName(m))+'.</div>';
@@ -4393,10 +4511,10 @@ function tileSheet(d){
     body=ls.length?ls.map(i=>{const L=instList(i),done=L.length?L.filter(r=>r.paid||r.earlier||(kk>0&&r.ym<cur)).length:paidCount(i),total=L.length||(+i.term||0),owe=owedAt(i,cur,kk>0?kk:0),e=endYM(i),nx=L.find(r=>!r.paid&&!r.earlier&&(kk<=0||r.ym>=cur));
       if(!L.length&&i.type==='bnpl')return SEC(i.name)+R('Monthly payment',m(amtAt(i,cur)))+R('Payments left',String(Math.max(0,Math.round((+i.left||0)-(kk>0?pmf(i.freq)*kk:0)))))+R('Last payment',e?esc(monthName(e)):'-')+R('Still to pay',m(owe),'tot');
       return SEC(i.name)+R('Monthly payment',m(amtAt(i,cur)))+R('Payments paid',done+' of '+total,'',startYM(i)?'First payment in '+monthName(startYM(i)):'',i.id)+R('Payments left',String(Math.max(0,total-done)),'',nx?'Next one is for '+monthName(nx.ym):'')+R('Last payment',e?esc(monthName(e)):'-')+R('Still to pay',m(owe),'tot')}).join(''):'<div class="empty">No loans or payments added yet. Add one in My plan.</div>';
-    hint='Still to pay is the monthly payment multiplied by the payments left. Open All payments in My plan to tick each one off as you pay.';
+    hint='Still to pay is the total of the payments still to come on your schedule: the monthly payment multiplied by the payments left, less anything already paid towards a part-paid month. It is not the amount you borrowed or the principal you owe, because the payments include interest and fees. Open All payments in My plan to tick each one off as you pay.';
     btn=go('plan','Open My plan');
   }else if(d.v==='bills'){
-    const due=dueItems(cur).filter(x=>x.kind!=='income'),list=due.map(x=>({n:x.kind==='card'?itTitle(x.i):x.i.name,v:x.amt,s:(x.paid||x.earlier)?'Paid':'To pay',k:x.kind,id:(x.kind==='card'||hasSched(x.i))?x.i.id:''}));
+    const due=dueItems(cur).filter(x=>x.kind!=='income'),list=due.map(x=>({n:x.kind==='card'?itTitle(x.i):x.i.name,v:x.amt,s:(x.paid||x.earlier)?'Paid':(x.rem>0.005?'Part paid, '+money(x.rem)+' to pay':'To pay'),k:x.kind,id:(x.kind==='card'||hasSched(x.i))?x.i.id:''}));
     (P.goals||[]).forEach(g=>{const pl=goalAmt(g,cur,0);if(pl>0.005)list.push({n:g.name,v:pl,s:'Savings',k:'goal'})});
     list.sort((a,b2)=>b2.v-a.v);
     title='Fixed payments · '+monthName(cur);
@@ -5197,6 +5315,9 @@ document.addEventListener('click',e=>{
     case 'month-today':ui.month=curYM();render();break;
     case 'lens':{const was=curYM(),on=lensPref()==='cycle';try{localStorage.setItem('monthra-lens',on?'calendar':'cycle')}catch(e){}if(ui.month===was)ui.month=curYM();RM=null;CY={};render();break}
     case 'add':openSheet('tx',{});break;
+    case 'add-inc':openSheet('tx',{type:'inc'});break;
+    case 'tasks':openSheet('tasks');break;
+    case 'task-go':{const x=TASKS[+b.dataset.i];if(!x)break;closeSheet();setTimeout(()=>x[2].forEach(q=>cmdFire(q[0],q[1])),0);break}
     case 'add-salary':{const sl=S.profile.salary||{},a=+sl.per||+sl.amount||0;openSheet('tx',{type:'inc',cat:'in_salary',merchant:'Salary',amt:a>0?a:undefined});break}
     case 'close':closeSheet();break;
     case 'wi-apply':{const ex=Math.min(+ui.wi||0,100000);if(!(ex>0)){toast('Slide to an extra amount first.');break}S.profile.extraPay=(+S.profile.extraPay||0)+ex;ui.wi=0;saveProfile();render();toast('Done. Your plan now pays '+money(ex)+' more on your cards each month.',6000);break}
@@ -5251,7 +5372,7 @@ document.addEventListener('click',e=>{
          entry is edited, and re-base the card balance, savings goal or debt on the new amount. */
       const prev=id?allTx().find(x=>x.id===id):null;
       {const dd=ui.sheet&&ui.sheet.data;if(!id&&dd&&dd.inst&&type==='inc'&&cat==='in_salary')tx.inst=dd.inst}
-      if(prev)['ref','rpid','inst','seed'].forEach(k=>{if(prev[k]!=null&&tx[k]==null)tx[k]=prev[k]});
+      if(prev)['ref','rpid','inst','seed','due','settle'].forEach(k=>{if(prev[k]!=null&&tx[k]==null)tx[k]=prev[k]});
       const linked=!!(prev&&(prev.ref||prev.rpid||prev.card));
       /* an entry that is part of the plan (a card payment, a goal saving, a repaid debt, a card purchase or refund) keeps its meaning: its type cannot be switched */
       if(linked&&prev.type!==type)return setErr('This entry is linked to your plan or to a credit card, so it cannot be changed from money spent to money received (or the other way). Delete it and add a new entry instead.');
@@ -5316,7 +5437,7 @@ document.addEventListener('click',e=>{
       else if(t==='income'){it.cat=val('i-cat');it.changes=readChange();it.amount=num('amount');if(!(it.amount>0))return setErr('Enter the amount each month.')}
       else{it.amount=num('amount');it.term=Math.round(num('term'));it.start=val('i-start');it.turn=Math.round(num('turn'));it.pot=num('pot');it.paid='';if(!(it.amount>0&&(it.term>0||it.until)))return setErr('Enter your monthly contribution and either the total months or an Until month.')}
       const lb0=limitLevels();
-      if(old){Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
+      if(old){stampDue(old);Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
       saveProfile();closeSheet();render();limitNotes(lb0);break}
     case 'del-item':closeSheet();delObj('items',b.dataset.id,'Payment deleted');break;
     case 'pay-item':case 'pay-inst':{
@@ -5326,15 +5447,37 @@ document.addEventListener('click',e=>{
       if(instPaid(it,m)){toast('Already marked as paid');break}
       if(needMainAcc()){ui.pendingPay={ds:Object.assign({},b.dataset)};openSheet('mainacc',{});break}
       let amt=parseFloat(b.dataset.amt)||(it.type==='card'?(+it.pay||0):(it.type==='income'?amtAt(it,m):(it.type==='bnpl'&&!it.until?amtAt(it,m):monthAmt(it,m))));
+      /* part paid already: this button pays only the rest, and every payment remembers the full amount that was due */
+      const dueNow=INST_PART(it.type)?instDueSnap(it,m):0;
+      if(INST_PART(it.type)&&instPart(it,m)>0.005&&!b.dataset.amt){const rest=instRem(it,m);if(rest>0.005)amt=rest}
       /* a card payment can never be more than what is still owed on the card, so the balance always adds up */
       if(it.type==='card'&&amt>0){cardsSync();const owed=cardOwed(it);if(owed<=0.005){toast('Nothing is owed on this card, so there is nothing to pay.');break}if(amt>owed+0.005){amt=Math.round(owed*100)/100}}
       if(!(amt>0)){openSheet(it.type==='lease'||it.type==='bnpl'?'credit':'item',it);if(it.type==='lease'||it.type==='bnpl')setTimeout(creditPrev,0);break}
       const d=today(),note=(it.type==='income'?'Expected income received':IT_LABEL[it.type]+' payment')+(m!==ymOf(d)?' · for '+monthName(m):'');
       if(it.type==='income'){addTx({id:uid(),d,t:'',type:'inc',amt:Math.round(amt*100)/100,merchant:it.name,cat:it.cat||'in_other',acc:mainAcc(),note,src:'manual',ref:it.id,inst:m},true);saveProfile();render();break}
-      addTx({id:uid(),d,t:'',type:'exp',amt:Math.round(amt*100)/100,merchant:it.name,cat:itemCat(it),acc:mainAcc(),note,src:'manual',ref:it.id,inst:m},true);
+      {const ptx={id:uid(),d,t:'',type:'exp',amt:Math.round(amt*100)/100,merchant:it.name,cat:itemCat(it),acc:mainAcc(),note,src:'manual',ref:it.id,inst:m};
+       if(INST_PART(it.type)&&dueNow>0)ptx.due=dueNow;
+       addTx(ptx,true)}
       /* a card's balance is rebuilt from its entries when the payment is saved (cardsSync), so it is not changed by hand here */
       if(it.type==='bnpl'&&!it.until){it.left=Math.max(0,(+it.left||0)-1);const f=it.freq,b0=parseISO(it.next||today()).getTime();it.next=f==='weekly'?iso(new Date(b0+7*864e5)):f==='fortnightly'?iso(new Date(b0+14*864e5)):addMonthsClamp(it.next||today(),1)}
       saveProfile();render();if(ui.sheet&&ui.sheet.kind==='inst')renderSheet();break}
+    case 'close-early':{const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it||(it.type!=='lease'&&it.type!=='bnpl'))break;if(settleOf(it)){toast('This is already settled.');break}openSheet('closeearly',{id:it.id});break}
+    case 'save-close-early':{
+      const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it)break;
+      const amt=Math.round((parseFloat(val('ce-amt'))||0)*100)/100,d=val('ce-date'),acc=val('ce-acc'),note=val('ce-note').trim();
+      if(settleOf(it))return setErr('This is already settled. Undo the settlement first if you need to change it.');
+      if(!(amt>0))return setErr('Enter the settlement amount your lender confirmed.');
+      if(!d||!validYMD(d))return setErr('Pick the date you paid it.');
+      if(!acc)return setErr('Choose the account it was paid from.');
+      const okb=document.getElementById('ce-ok');if(!okb||!okb.checked)return setErr('Tick the box to confirm that your lender gave you this figure.');
+      const m0=cycOf({d,cat:'lease'});
+      const later=Object.keys(payIdx()[it.id]||{}).filter(m=>m>m0&&payIdx()[it.id][m].length);
+      if(later.length)return setErr('A payment is already recorded for '+monthName(later[0])+', after this settlement. Delete it first, or choose a later date.');
+      const dueNow=instDueSnap(it,m0);
+      const tx={id:uid(),d,t:'',type:'exp',amt,merchant:it.name,cat:itemCat(it),acc,note:'Early settlement'+(note?' · '+note:''),src:'manual',ref:it.id,settle:true};
+      if(dueNow>0)tx.due=dueNow;
+      addTx(tx,true);saveProfile();closeSheet();render();toast('Settled. The payments after '+monthName(m0)+' are no longer due.');break}
+    case 'undo-close-early':{const it=S.profile.items.find(x=>x.id===b.dataset.id);const s=it&&settleOf(it);if(!s)break;deleteTxs([s.tx.id]);if(ui.sheet&&ui.sheet.kind==='inst')renderSheet();toast('Settlement undone. The original payments are back.');break}
     case 'unpay-inst':{
       const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it)break;
       const t=instTx(it,b.dataset.m);if(!t)break;
@@ -5414,7 +5557,7 @@ document.addEventListener('click',e=>{
       saveProfile();renderSheet();render();break}
     case 'close-month':{
       const m=b.dataset.m;if(!m||m>ymOf(today()))break;CALX++;let d,rf;try{d=stmtData(m);rf=rollForward(m)}finally{CALX--}
-      const unpaid=dueItems(m).filter(x=>!x.paid&&!x.earlier&&x.amt>0.005).reduce((s,x)=>s+x.amt,0);
+      const unpaid=dueItems(m).filter(x=>!x.paid&&!x.earlier&&x.amt>0.005).reduce((s,x)=>s+leftAmt(x),0);
       if(!S.profile.closes)S.profile.closes={};const old=S.profile.closes[m]||{log:[]};
       S.profile.closes[m]={st:'closed',at:today(),snap:{asAt:today(),accs:rf.map(r=>({id:r.id,name:r.name,begin:r.begin,inn:r.inn,out:r.out,end:r.end})),income:d.incT,everyday:d.exT,transfers:rawTxs(m).filter(x=>x.xf&&x.type==='exp').reduce((s,x)=>s+x.amt,0),unpaid,debt:creditOwedAt(m),month:m,n:rawTxs(m).length,h:monthHash(m),cashIn:d.cashIn,cashOut:d.outT},log:(old.log||[]).concat([{a:'closed',d:today()}])};
       saveProfile();render();toast('Month closed. You can reopen it at any time.');break}
@@ -5427,13 +5570,32 @@ document.addEventListener('click',e=>{
     case 'save-xfer':{
       const amt=parseFloat(val('xf-amt'));if(!(amt>0))return setErr('Enter an amount greater than zero.');
       const d=val('xf-date');if(!validYMD(d))return setErr('Pick a real date.');
-      const from=val('xf-from'),to=val('xf-to');if(!from||!to)return setErr('Choose both accounts.');if(from===to)return setErr('Choose two different accounts.');
-      const note=val('xf-note').trim(),xid=b.dataset.id||uid(),gone=[],touched=[];
-      Object.keys(S.months).forEach(k=>{const keep=S.months[k].filter(x=>{if(x.xf===xid){gone.push(x.id);return false}return true});if(keep.length!==S.months[k].length){S.months[k]=keep;touched.push(k)}});
-      if(gone.length)tombAdd(gone);
+      let from=val('xf-from'),to=val('xf-to');if(!from||!to)return setErr('Choose where the money comes out of and where it goes into.');if(from===to)return setErr('Choose two different accounts.');
+      /* "Cash in hand (new)": make the cash account now, with nothing in it, so the amount moved is exactly what you hold in cash */
+      if(from===NEWCASH||to===NEWCASH){
+        let ca=S.profile.accounts.find(z=>z.type==='Cash');
+        if(!ca){ca={id:uid(),bank:'Cash in hand',type:'Cash',name:'',last4:'',opening:0};S.profile.accounts.push(ca);saveProfile()}
+        if(from===NEWCASH)from=ca.id;if(to===NEWCASH)to=ca.id;
+        if(from===to)return setErr('Choose two different accounts.');
+      }
+      const note=val('xf-note').trim(),xid=b.dataset.id||uid(),touched=[];
+      /* an edit changes the two halves of the move where they are (same ids), never deletes and re-creates them: if two devices both edit the same move, the newer edit wins and there is still only one move. A spare duplicate half, if any, is removed. */
+      let hOut=null,hIn=null;
+      Object.keys(S.months).forEach(k=>{const keep=S.months[k].filter(x=>{
+        if(x.xf!==xid)return true;
+        if(x.type==='exp'&&!hOut){hOut=x;return false}
+        if(x.type==='inc'&&!hIn){hIn=x;return false}
+        tombAdd([x.id]);return false});
+        if(keep.length!==S.months[k].length){S.months[k]=keep;touched.push(k)}});
       const nm=id=>{const a=S.profile.accounts.find(z=>z.id===id);return a?(a.bank+(a.name?' · '+a.name:'')):'account'},a2=Math.round(amt*100)/100,m=ymOf(d);
-      S.months[m]=(S.months[m]||[]).concat([{id:uid(),d,t:'',type:'exp',amt:a2,merchant:'Transfer to '+nm(to),cat:'other',acc:from,via:'',note,src:'manual',xf:xid},{id:uid(),d,t:'',type:'inc',amt:a2,merchant:'Transfer from '+nm(from),cat:'in_other',acc:to,via:'',note,src:'manual',xf:xid}]);
-      touched.concat([m]).forEach(k=>saveMonth(k));ui.month=m;closeSheet();render();toast('Transfer saved');break}
+      S.months[m]=(S.months[m]||[]).concat([Object.assign(hOut||{id:uid()},{d,t:'',type:'exp',amt:a2,merchant:'Transfer to '+nm(to),cat:'other',acc:from,via:'',note,src:'manual',xf:xid}),Object.assign(hIn||{id:uid()},{d,t:'',type:'inc',amt:a2,merchant:'Transfer from '+nm(from),cat:'in_other',acc:to,via:'',note,src:'manual',xf:xid})]);
+      touched.concat([m]).forEach(k=>saveMonth(k));ui.month=m;closeSheet();render();toast('Saved. Your total balance has not changed.');break}
+    case 'xf-quick':{
+      const A=S.profile.accounts||[],cash=A.find(a=>a.type==='Cash'),bank=A.find(a=>a.id===mainAcc()&&accKind(a)==='bank')||A.find(a=>accKind(a)==='bank')||A[0];
+      const f=document.getElementById('xf-from'),t=document.getElementById('xf-to');if(!f||!t)break;
+      if(b.dataset.v==='out'){f.value=bank?bank.id:'';t.value=cash?cash.id:NEWCASH}
+      else{f.value=cash?cash.id:'';t.value=bank?bank.id:''}
+      xferInfo();const am=document.getElementById('xf-amt');if(am)am.focus();break}
     case 'goal-add':{const x=(S.profile.goals||[]).find(t=>t.id===b.dataset.id);if(x)openSheet('goalpay',x);break}
     case 'save-goal':{
       const name=val('g-name').trim();if(!name)return setErr('Say what you are saving for.');
@@ -5504,6 +5666,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='p-sal'){const g=document.getElementById('freq-hint'),fq=document.getElementById('p-freq');if(g&&fq)g.innerHTML=freqHint(fq.value,parseFloat(t.value))}
   else if(t.id==='f-date'){const h=document.getElementById('f-cyc');if(h)h.textContent=cycHint(t.value);const fs=document.getElementById('f-fund');if(fs){const cv=fs.value;fs.innerHTML=fundOptions(t.value,cv);if(![].some.call(fs.options,o=>o.value===cv))fs.value=''}}
   else if(t.id==='f-merchant'){const c=$('#f-cat');if(c&&c.dataset.auto==='1'){const ty=document.querySelector('input[name="f-type"]:checked').value;c.value=guessCat(t.value,ty==='inc')}}
+  else if(t.id==='xf-amt'){xferInfo()}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -5522,6 +5685,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='fc'){ui.fc=t.value;renderTxList()}
   else if(t.id==='fa'){ui.fa=t.value;renderTxList()}
   else if(t.id==='f-cat'){t.dataset.auto='0'}
+  else if(t.id==='xf-from'||t.id==='xf-to'){xferInfo()}
   else if(t.name==='f-type'){const rp=document.getElementById('f-rep');if(rp)rp.hidden=t.value!=='exp';
     {const L=document.getElementById('f-card-l'),N=document.getElementById('f-card-none'),H=document.getElementById('f-card-h'),inc=t.value==='inc';
      if(L)L.textContent=inc?'Refunded onto a credit card?':'Charged to a credit card?';if(N)N.textContent=inc?'No, it went to an account or cash':'No, paid from an account or cash';
