@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F7F8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-DUmJcdwZBIn6okd9LD17jsJpfwe10snKkt79DLRw03U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fatWOfS40zCngB6tpyTnjLpFCJfEmTbjhdXxbBtvsxc=' 'sha256-eTYDtQD7UFmyHL5SFpeismLAesjJtXWbD8zNW75ImVE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://open.er-api.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1170,7 +1170,7 @@ const monthlyCost=s=>s.trial?0:s.freq==='annual'?s.amount/12:s.freq==='weekly'?s
 
 /* ---------- state ---------- */
 /* shown in the app (More menu and page footer). Change this date whenever a new version is published. */
-const APP_VERSION='30.12.2026-10:53 SLST',APP_VERSION_LONG='30 December 2026, 10:53 SLST';
+const APP_VERSION='01.01.2027-13:54 SLST',APP_VERSION_LONG='1 January 2027, 13:54 SLST';
 const verLine=()=>'Monthra \u00b7 Version '+APP_VERSION,byLine='Monthra by Rosnee Ahamed Kariapper';
 /* Privacy policy and Terms of use. Put a contact email between the quotes before you share the app publicly. */
 const CONTACT_EMAIL='rizny.314ck@gmail.com',LEGAL_DATE='23 December 2026';
@@ -1287,7 +1287,21 @@ function cashFlow(m){return summarizeCashFlow(txs(m),ledgerCtx())}
    balance = open + purchases - refunds - payments, recalculated after every save, delete, undo, restore and merge of two devices,
    so an edit, a delete or a second device can never make it drift. */
 function cardEffAll(upTo){const eff={};allTxRaw().forEach(x=>{if(upTo&&x.d>upTo)return;if(x.card)eff[x.card]=(eff[x.card]||0)+(x.type==='inc'?-x.amt:x.amt);else if(x.ref&&x.type==='exp')eff[x.ref]=(eff[x.ref]||0)-x.amt});return eff}
+/* A pay-later plan with no end date keeps "payments left" and "next payment" as numbers. They are REBUILT from the entries, like a card balance:
+   left0 / next0 = what they were before any entry in Monthra was recorded for the plan (worked out once, from the figures as they stand),
+   left = left0 - payments recorded, next = next0 moved on by the same number of payments. Deleting, editing or undoing a payment therefore puts them back. */
+function bnplSync(){
+  const it=(S.profile&&S.profile.items)||[],op=it.filter(i=>i&&i.type==='bnpl'&&!i.until&&isFinite(+i.left));if(!op.length)return;
+  const cnt={};allTxRaw().forEach(x=>{if(x.ref&&x.type==='exp')cnt[x.ref]=(cnt[x.ref]||0)+1});
+  const step=(d,f,n)=>{if(!validYMD(d))return d;return f==='weekly'?addDaysISO(d,7*n):f==='fortnightly'?addDaysISO(d,14*n):addMonthsClamp(d,n)};
+  op.forEach(i=>{const n=cnt[i.id]||0;
+    if(!isFinite(+i.left0))i.left0=Math.max(0,(+i.left||0)+n);
+    if(i.next0===undefined)i.next0=step(i.next,i.freq,-n);
+    const nl=Math.max(0,i.left0-n),nx=step(i.next0,i.freq,n);
+    if(i.left!==nl)i.left=nl;if(i.next!==nx)i.next=nx});
+}
 function cardsSync(){
+  bnplSync();
   const it=(S.profile&&S.profile.items)||[];if(!it.some(i=>i.type==='card'))return;
   const eff=cardEffAll();
   it.forEach(i=>{if(i.type!=='card')return;const e=Math.round((eff[i.id]||0)*100)/100;
@@ -1299,7 +1313,9 @@ const cardOwed=i=>Math.max(0,+i.balance||0);
 function cardOwedAt(i,upTo){cardsSync();const e=cardEffAll(upTo)[i.id]||0;return Math.max(0,Math.round(((+i.open||0)+e)*100)/100)}
 /* a card that has been paid or refunded MORE than was owed shows 0 owed, but the surplus is a real credit with the card: it is kept in the maths and shown, never dropped */
 function cardCredit(i){cardsSync();const e=cardEffAll()[i.id]||0;return Math.max(0,Math.round(-((+i.open||0)+e)*100)/100)}
-function xferRows(m){const g={};rawTxs(m).forEach(x=>{if(x.xf)(g[x.xf]=g[x.xf]||[]).push(x)});return Object.keys(g).map(k=>{const o=g[k].find(x=>x.type==='exp'),i=g[k].find(x=>x.type==='inc'),r=o||i;return{id:'xf:'+k,xf:k,type:'xfer',d:r.d,t:r.t||'',amt:r.amt,from:o?o.acc:'',to:i?i.acc:'',note:r.note||''}})}
+/* the entries of one period straight from storage (transfers included): the calendar month, or the dates inside the financial cycle */
+function periodRaw(m){if(!cycOn())return rawTxs(m);const s=cycStartISO(m),e=cycEndExISO(m),out=[],k1=addM(ymOf(s),-1),k2=addM(ymOf(addDaysISO(e,-1)),1);for(let k=k1;k<=k2;k=addM(k,1))(S.months[k]||[]).forEach(x=>{if(!x.rvd&&x.d>=s&&x.d<e)out.push(x)});return out}
+function xferRows(m){const g={};periodRaw(m).forEach(x=>{if(x.xf)(g[x.xf]=g[x.xf]||[]).push(x)});return Object.keys(g).map(k=>{const o=g[k].find(x=>x.type==='exp'),i=g[k].find(x=>x.type==='inc'),r=o||i;return{id:'xf:'+k,xf:k,type:'xfer',d:r.d,t:r.t||'',amt:r.amt,from:o?o.acc:'',to:i?i.acc:'',note:r.note||''}})}
 /* deleted entries are remembered (id and date) so that another device cannot bring them back when two copies are combined */
 function tombAdd(ids){const P=S.profile;P.tomb=P.tomb||{};const t0=today(),lim=iso(new Date(Date.now()-400*864e5));ids.forEach(id=>{P.tomb[id]=t0});Object.keys(P.tomb).forEach(k=>{if(P.tomb[k]<lim)delete P.tomb[k]})}
 function tombDrop(ids){const T=S.profile.tomb;if(T)ids.forEach(id=>{delete T[id]})}
@@ -1340,6 +1356,8 @@ function periodRange(m){return cycOn()?fmtDate(cycStartISO(m))+' - '+fmtDate(cyc
 /* the choices offered on an entry: counted in the period of its date (default), the one before, or the one after */
 function fundOptions(dt,sel){if(!validYMD(dt))return '<option value="">The period of its date</option>';const k=cycKeyOf(dt),ks=[addM(k,-1),addM(k,1)];if(sel&&sel!==k&&ks.indexOf(sel)<0)ks.push(sel);return '<option value="">The period of its date ('+esc(monthName(k))+' cycle)</option>'+ks.map(x=>'<option value="'+x+'"'+(sel===x?' selected':'')+'>'+esc(monthName(x))+' financial cycle</option>').join('')}
 function cycHint(dt){return validYMD(dt)?'Saved with the date '+fmtDate(dt)+'. It counts in the '+periodLabel(cycKeyOf(dt))+'.':''}
+/* a short tag for lists that are not grouped by period (a bank account's rows, a card's entries): which cycle the entry counts in */
+const cycTag=x=>cycOn()&&x&&validYMD(x.d)?' · '+monthName(x.fund||cycKeyOf(x.d))+' cycle':'';
 function periodLabel(m){return monthName(m)+(cycOn()?' financial cycle':'')+' | '+periodRange(m)}
 function cycTxs(m){const s=cycStartISO(m),e=cycEndExISO(m),out=[],k1=addM(ymOf(s),-2),k2=addM(ymOf(addDaysISO(e,-1)),2);for(let k=k1;k<=k2;k=addM(k,1)){const a=(S.months[k]||[]).filter(x=>!x.rvd),b=a.some(x=>x.xf)?a.filter(x=>!x.xf):a;b.forEach(x=>{if(x.fund){if(x.fund===m)out.push(x)}else if(x.d>=s&&x.d<e)out.push(x)})}return out}
 /* which month a SALARY entry or a plan payment (card, loan, seettu...) counts for. Ordinary spending and other income always stay in the month of their date.
@@ -1375,13 +1393,117 @@ function outsidePay(m){
   const L=txs(m).filter(x=>x.type==='exp'&&!x.ref&&!x.rpid&&!x.card&&!x.xf&&COMMIT.indexOf(x.cat)>-1&&x.cat!=='repay');
   if(!L.length)return 0;
   const U={};L.forEach(x=>{U[x.cat]=(U[x.cat]||0)+x.amt});
-  const k=mDiff(curYM(),m),due=dueItems(m),open=(kinds,fx)=>due.filter(d=>kinds.indexOf(d.kind)>-1&&(!fx||fx(d))&&!(d.paid||d.earlier)).reduce((s,d)=>s+leftAmt(d),0);
-  const goalOpen=(P=>(P.goals||[]).reduce((s,g)=>s+Math.max(0,((k>=0&&k<=60)?goalAmt(g,m,k):0)-refTx(m).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0)),0))(S.profile);
-  const room={cc_pay:open(['card']),bnpl:open(['bnpl']),lease:open(['lease']),loan:open(['lease','bnpl']),seettu:open(['seettu']),savings:goalOpen,parents:open(['fixed'],d=>d.i&&d.i.cat==='parents')};
+  const room=planRoom(m);
   let v=0;Object.keys(U).forEach(c=>{v+=Math.max(0,U[c]-(room[c]||0))});
   return (CY[key]=Math.round(v*100)/100);
 }
-/* everything paid out in the month that was never part of the plan (money you owed paid back, payments typed in beyond the plan): it comes off Left after payments in My plan and on the Overview as well */
+/* what the plan still has unpaid for the month, by kind of payment */
+function planRoom(m){
+  const k=mDiff(curYM(),m),due=dueItems(m),open=(kinds,fx)=>due.filter(d=>kinds.indexOf(d.kind)>-1&&(!fx||fx(d))&&!(d.paid||d.earlier)).reduce((s,d)=>s+leftAmt(d),0);
+  const goalOpen=(P=>(P.goals||[]).reduce((s,g)=>s+Math.max(0,((k>=0&&k<=60)?goalAmt(g,m,k):0)-refTx(m).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0)),0))(S.profile);
+  return{cc_pay:open(['card']),bnpl:open(['bnpl']),lease:open(['lease']),loan:open(['lease','bnpl']),seettu:open(['seettu']),savings:goalOpen,parents:open(['fixed'],d=>d.i&&d.i.cat==='parents')};
+}
+/* CASH VIEW (added after Phase 3, a second figure beside Available to spend, never a replacement for it).
+   Money you really hold and could use, less the payments still due. Credit-card limits are never counted. Money already paid is already out of the balances, so it is never taken off twice:
+   a paid plan item is not "still due", a part-paid one counts only what is left, and an ordinary entry typed in for a plan item that is still unpaid settles that plan item. */
+function cashView(){
+  const P=S.profile,A=P.accounts||[];if(!A.length)return null;
+  const cur=curYM(),mh=moneyHeld(),rd=v=>Math.round(v*100)/100;
+  /* money really in the accounts TODAY: an entry dated after today is not there yet, so it is left out (Total you hold on the other pages still counts every recorded entry) */
+  const td=today(),tot=rd(A.reduce((s,a)=>s+balance(a,td),0)),lk=rd(A.filter(a=>a.type==='Fixed deposit').reduce((s,a)=>s+balance(a,td),0));
+  const set=rd((P.goals||[]).filter(goalEarmark).reduce((s,g)=>s+(+g.saved||0),0));
+  const pl=plannedRows(cur).filter(r=>r.st==='unpaid'&&!r.future&&r.amt>0.005);
+  const planned=rd(pl.reduce((s,r)=>s+r.amt,0));
+  let overdue=0;
+  (P.items||[]).forEach(i=>{if(!INST_PART(i.type)||!hasSched(i))return;const vx=dueYm(i,cur);instList(i).forEach(r=>{if(!r.paid&&!r.earlier&&r.ym<vx)overdue+=rowLeft(r)})});
+  overdue=rd(overdue);
+  let settled=0;
+  const L=txs(cur).filter(x=>x.type==='exp'&&!x.ref&&!x.rpid&&!x.card&&!x.xf&&COMMIT.indexOf(x.cat)>-1&&x.cat!=='repay');
+  if(L.length){const U={};L.forEach(x=>{U[x.cat]=(U[x.cat]||0)+x.amt});const room=planRoom(cur);Object.keys(U).forEach(c=>{settled+=Math.min(U[c],room[c]||0)})}
+  settled=rd(settled);
+  const due=rd(Math.max(0,planned+overdue-settled));
+  const owedDue=rd((P.rp||[]).filter(r=>r.kind==='pay'&&rpOut(r)>0.005&&r.due&&r.due<=lastDayOf(cur)).reduce((s,r)=>s+rpOut(r),0));
+  const unrec=rd((P.items||[]).filter(i=>INST_PART(i.type)&&hasSched(i)).reduce((s,i)=>s+instList(i).filter(r=>r.unc).reduce((q,r)=>q+r.amt,0),0));
+  const usable=rd(tot-lk-set);
+  return{total:tot,locked:lk,set,usable,planned,n:pl.length,overdue,settled,due,owedDue,unrec,free:rd(usable-due-owedDue),nUn:mh.nUn};
+}
+function cashViewHtml(){
+  const c=cashView();if(!c)return '';
+  const m=v=>esc(money(v)),R=(a,v,cls,sub)=>trow(a,v,cls,sub);
+  const body=R('Money in your bank and cash accounts',m(c.total))
+    +(c.locked>0.005?R('Fixed deposits (locked)','- '+m(c.locked),'','Not available to spend until they mature'):'')
+    +(c.set>0.005?R('Set aside for savings goals inside your accounts','- '+m(c.set),'','Still in the account, but promised to a goal'):'')
+    +R('Money you can use now',m(c.usable),'tot')
+    +(c.planned>0.005?R('Payments still due this month','- '+m(c.planned),'',c.n+' unpaid in My plan; payments already made are not taken off again'):'')
+    +(c.overdue>0.005?R('Overdue instalments you confirmed as not paid','- '+m(c.overdue)):'')
+    +(c.settled>0.005?R('Already paid as ordinary entries','+ '+m(c.settled),'','Typed in as a normal entry for a payment still showing unpaid; it is already out of your accounts'):'')
+    +(c.owedDue>0.005?R('Money you owe, due by the end of the month','- '+m(c.owedDue)):'')
+    +R('Cash left after payments still due',m(c.free),'tot'+(c.free<0?' bad':''));
+  return '<details class="more-opts"><summary>Cash left after payments still due: <b class="num">'+m(c.free)+'</b></summary><div style="margin-top:8px">'+body
+    +'<p class="hint" style="margin:8px 0 0">'+(availCash()?'This is the same figure as Available to spend.':'This is a second figure beside Available to spend. Available to spend is your budget; this one starts from the money really in your accounts.')+' Credit-card limits are never counted, and card purchases come off when you repay the card (the repayment is a payment still due). Subscriptions are only reminders, so they are not included until you record them.'+(c.unrec>0.005?' Past payments you have not confirmed ('+m(c.unrec)+' in all) are not counted either way; open the payment list to confirm them.':'')+(c.nUn>0?' '+c.nUn+' entr'+(c.nUn>1?'ies are':'y is')+' not linked to an account, so the balances above leave them out.':'')+'</p></div></details>';
+}
+/* AVAILABLE TO SPEND, real-money version (added after Phase 8). The default is the money you really hold: your bank and cash accounts, less the payments still due (the same sum as the Cash view above).
+   What you did not spend last month is already inside the account balances, so "carried forward" and "opening balance" are the same number and it is never added twice.
+   The old budget-based figure is still there: choose "My monthly budget" in Settings (profile.availMode = 'budget'). availInfo returns null when the budget figure applies (budget mode, no accounts, or a month ahead). */
+const availDefault=()=>'cash';
+function availCash(){const P=S.profile;return ((P&&P.availMode)||availDefault())!=='budget'}
+function availInfo(m){
+  if(!availCash())return null;
+  const P=S.profile,A=(P&&P.accounts)||[];if(!A.length)return null;
+  const cur=curYM();if(m>cur)return null;
+  const phase=m<cur?'past':'now',cy=cycOn(),s0=cy?cycStartISO(m):m+'-01',prev=addDaysISO(s0,-1),end=cy?cycLastISO(m):lastDayOf(m),em=earmarkIds(),r2=v=>Math.round(v*100)/100;
+  const open=r2(A.reduce((s,a)=>s+balance(a,prev),0));
+  let inF=0,outF=0;
+  allTxRaw().forEach(x=>{if(!x.acc||x.xf||(x.ref&&em[x.ref])||x.d<=prev||x.d>end)return;if(x.type==='inc')inF+=x.amt;else outF+=x.amt});
+  inF=r2(inF);outF=r2(outF);
+  const prevM=addM(m,-1);
+  if(phase==='past'){
+    const tot=r2(A.reduce((s,a)=>s+balance(a,end),0)),lock=r2(A.filter(a=>a.type==='Fixed deposit').reduce((s,a)=>s+balance(a,end),0));
+    return{m,phase,open,inF,outF,later:r2(tot-(open+inF-outF)),total:tot,locked:lock,left:r2(tot-lock),daysLeft:0,perDay:0,prevM,cv:null};
+  }
+  const cv=cashView();if(!cv)return null;
+  const N=periodDays(m),day=dayIdx(m,today()),daysLeft=Math.max(0,N-day+1);
+  return{m,phase,open,inF,outF,later:r2(cv.total-(open+inF-outF)),total:cv.total,locked:cv.locked,left:cv.free,daysLeft,perDay:daysLeft>0?Math.max(0,cv.free)/daysLeft:0,prevM,cv};
+}
+/* the rows behind the figure, shown in the "Available to spend" details */
+function availBodyHtml(A){
+  const m=v=>esc(money(v)),R=trow,c=A.cv;
+  let h=R('Carried forward from '+monthName(A.prevM),m(A.open),'','Your bank and cash accounts at the start. What you did not spend last month is already inside this balance, so it is never added a second time.')
+    +R('Money in this month','+ '+m(A.inF),'','Salary, other income, refunds and money returned to you')
+    +R('Money out this month','- '+m(A.outF),'','Spending, payments made and card repayments. Moving money between your own accounts is not counted.');
+  if(Math.abs(A.later)>0.005)h+=(A.phase==='now'?R('Entries dated after today (not in your accounts yet)',(A.later>0?'+ ':'- ')+m(Math.abs(A.later)),'','Money that will leave or arrive on a later date this month; it counts once that day comes'):R('Entries dated after this month',(A.later>0?'+ ':'- ')+m(Math.abs(A.later))));
+  h+=R(A.phase==='now'?'Money in your bank and cash accounts now':'Money in your bank and cash accounts at the end of the month',m(A.total),'tot');
+  if(A.phase==='past'){
+    if(A.locked>0.005)h+=R('Fixed deposits (locked)','- '+m(A.locked),'','Not available to spend until they mature');
+    return h+R('Available to spend',m(A.left),'tot'+(A.left<0?' bad':''));
+  }
+  h+=(c.locked>0.005?R('Fixed deposits (locked)','- '+m(c.locked),'','Not available to spend until they mature'):'')
+    +(c.set>0.005?R('Set aside for savings goals inside your accounts','- '+m(c.set),'','Still in the account, but promised to a goal'):'')
+    +R('Money you can use now',m(c.usable),'tot')
+    +(c.planned>0.005?R('Payments still due this month','- '+m(c.planned),'',c.n+' unpaid in My plan; payments already made are not taken off again'):'')
+    +(c.overdue>0.005?R('Overdue instalments you confirmed as not paid','- '+m(c.overdue)):'')
+    +(c.settled>0.005?R('Already paid as ordinary entries','+ '+m(c.settled),'','Typed in as a normal entry for a payment still showing unpaid; it is already out of your accounts'):'')
+    +(c.owedDue>0.005?R('Money you owe, due by the end of the month','- '+m(c.owedDue)):'')
+    +R('Available to spend',m(c.free),'tot'+(c.free<0?' bad':''));
+  if(A.daysLeft>0)h+='<div class="tsec">Per day</div>'+R('Days left this month',String(A.daysLeft))+R('You can spend about',m(A.perDay)+' a day');
+  return h;
+}
+function availHow(m,A){
+  let s='Available to spend is the money you really have. Your bank and cash accounts started '+monthName(m)+' at '+money(A.open)+' (carried forward from '+monthName(A.prevM)+'), '+money(A.inF)+' came in and '+money(A.outF)+' went out, so '+money(A.total)+' is '+(A.phase==='now'?'in them now':'in them at the end of the month')+'.';
+  if(A.phase==='now')s+=' Take off fixed deposits and money set aside for goals, then the payments still due, and '+money(A.left)+' is left to spend.';
+  else s+=(A.locked>0.005?' Less fixed deposits, that leaves ':' That leaves ')+money(A.left)+'.';
+  s+=' Credit-card limits are never counted, and a card purchase comes off when you repay the card. Your monthly budget is shown separately in Monthly progress.';
+  return s;
+}
+function ovHeroCash(m,A){
+  const isCur=m===curYM(),b=budgetInfo(m);
+  const lab='<div class="small muted" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase">Available to spend</div>';
+  const big='<strong class="big num"'+(A.left<0?' style="color:var(--bad)"':'')+'>'+esc(money(A.left))+'</strong>';
+  const safe=Math.abs(b.st.card)>0.005?'<p class="hint" style="margin:0">Bought on credit cards: '+esc(money(b.st.card))+'. It is not taken off until you repay the card, because the limit is not your money. <button type="button" class="linkb" data-act="tab" data-v="cards">See your cards</button></p>':'';
+  return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">'+esc(monthName(m))+'<span class="sub">'+(isCur?esc(fmtDate(today())):'')+'</span></h2>'+lab+big+safe
+   +'<details class="more-opts"><summary>How is this worked out?</summary><p class="hint" style="margin:8px 0 0">'+esc(availHow(m,A))+'</p></details>'
+   +(isCur?'':'<div class="btns" style="justify-content:flex-start"><button class="btn small" data-act="report">Monthly report</button></div>')+'</section>';
+}/* everything paid out in the month that was never part of the plan (money you owed paid back, payments typed in beyond the plan): it comes off Left after payments in My plan and on the Overview as well */
 function paidBack(m){return Math.round((owedPaid(m)+outsidePay(m))*100)/100}
 /* spending that came out of your own money: card purchases are left out until you repay the card (the repayment is the cash going out, and it is counted as a payment) */
 function cashSpent(m){const s=mstats(m);return Math.round((s.spent-s.card)*100)/100}
@@ -1414,7 +1536,7 @@ function blankMonthCard(m){
 /* carry over: the money left at the end of a month moves into the next month when you press the button; an overspend always moves on */
 function carryHtml(m){
   const P=S.profile,c=curYM();
-  if(m>c||monthBlank(m))return '';
+  if(m>c||monthBlank(m)||availInfo(m))return '';
   const b=budgetInfo(m);if(!(b.base>0||b.B>0))return '';
   const nx=addM(m,1),on=!!(P.carry&&P.carry[m]);
   const box=s=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:12px">'+s+'</div>';
@@ -1468,12 +1590,19 @@ function moneyHeld(){
 }
 /* one account's own statement for a calendar month, with a running balance: opening + money in - money out = closing (the same rule as the Month check) */
 function accLedger(a,m){
-  const prev=lastDayOf(addM(m,-1)),end=lastDayOf(m),em=earmarkIds();
-  const rows=allTxRaw().map((x,i)=>({x,i})).filter(o=>o.x.acc===a.id&&ymOf(o.x.d)===m).sort((p,q)=>{const a1=p.x.d+(p.x.t||''),b1=q.x.d+(q.x.t||'');return a1<b1?-1:a1>b1?1:p.i-q.i}).map(o=>o.x);
+  /* in the financial cycle view an account is read by cycle (28 Dec to 27 Jan is the January cycle), the same periods as every other screen; otherwise by calendar month */
+  const cy=cycOn(),s0=cy?cycStartISO(m):'',e0=cy?cycEndExISO(m):'';
+  const prev=cy?addDaysISO(s0,-1):lastDayOf(addM(m,-1)),end=cy?addDaysISO(e0,-1):lastDayOf(m),em=earmarkIds();
+  const rows=allTxRaw().map((x,i)=>({x,i})).filter(o=>o.x.acc===a.id&&(cy?(o.x.d>=s0&&o.x.d<e0):ymOf(o.x.d)===m)).sort((p,q)=>{const a1=p.x.d+(p.x.t||''),b1=q.x.d+(q.x.t||'');return a1<b1?-1:a1>b1?1:p.i-q.i}).map(o=>o.x);
   const opening=balance(a,prev);let run=opening,inn=0,out=0;
   const L=rows.map(x=>{const set=!!(x.ref&&em[x.ref]);if(!set){if(x.type==='inc'){run+=x.amt;inn+=x.amt}else{run-=x.amt;out+=x.amt}}return{x,set,run}});
   const r2=v=>Math.round(v*100)/100;
   return{opening:r2(opening),inn:r2(inn),out:r2(out),closing:r2(run),rows:L,ok:Math.abs(balance(a,end)-run)<0.005};
+}
+/* the same roll-forward for the financial cycle being viewed: balances and flows by the DATE of each entry, from the day before the cycle starts to its last day. (rollForward above is the calendar month, which the Month check table still uses and says so.) */
+function rollForwardP(m){
+  const prev=addDaysISO(cycStartISO(m),-1),end=cycLastISO(m),em=earmarkIds(),raw=allTxRaw();
+  return (S.profile.accounts||[]).map(a=>{let inn=0,out=0;raw.forEach(x=>{if(x.acc===a.id&&x.d>prev&&x.d<=end&&!(x.ref&&em[x.ref])){if(x.type==='inc')inn+=x.amt;else out+=x.amt}});const begin=balance(a,prev),fin=balance(a,end);return{id:a.id,name:(a.bank||'')+(a.name?' · '+a.name:''),begin,inn,out,end:fin,ok:Math.abs(begin+inn-out-fin)<0.005}});
 }
 function earmarkIds(){const em={};(S.profile.goals||[]).forEach(g=>{if(goalEarmark(g))em[g.id]=1});return em}
 function balance(acc,upTo){let b=acc.opening||0;const em=earmarkIds();allTxRaw().forEach(x=>{if(x.acc===acc.id&&!(x.ref&&em[x.ref])&&(!upTo||x.d<=upTo))b+=x.type==='inc'?x.amt:-x.amt});return b}
@@ -2215,9 +2344,10 @@ function situation(){
   const GO='<span class="tgo">›</span>',TB=(v,t)=>'<button type="button" class="tile'+(t?' '+t:'')+'" data-act="tile" data-v="'+v+'" aria-label="Show the details behind this number">';
   const sn=[];if(b.extra>0.005)sn.push(money(b.extra,true)+' income');if(Math.abs(b.carry)>0.005)sn.push(money(b.carry,true)+' carried over');if(b.owed>0.005)sn.push(money(-b.owed,true)+' paid back');if(b.outside>0.005)sn.push(money(-b.outside,true)+' other payments');
   const spendNote=sn.length?'<div class="s">Includes '+esc(sn.join(', '))+'</div>':'';
-  const spendTile=(b.base>0||b.B>0)?TB('spend')+'<div class="l">Available to spend</div><div class="v num">'+esc(money(Math.max(0,b.left)))+'</div><div class="s">'+(b.daysLeft>0?esc(money(b.perDay))+' a day for '+b.daysLeft+' day'+(b.daysLeft>1?'s':''):'for '+esc(monthName(vm)))+'</div>'+spendNote+GO+'</button>':TB('spend')+'<div class="l">Available to spend</div><div class="v">-</div><div class="s">'+(salaryWait(vm)?'Record your salary for '+esc(monthName(vm)):vm<trackFrom()?'Begins in '+esc(monthName(trackFrom())):'Set salary and budget')+'</div>'+GO+'</button>';
+  const AV=availInfo(vm),spendTile=AV?TB('spend')+'<div class="l">Available to spend</div><div class="v num">'+esc(money(AV.left))+'</div><div class="s">'+(AV.daysLeft>0?esc(money(AV.perDay))+' a day for '+AV.daysLeft+' day'+(AV.daysLeft>1?'s':''):'at the end of '+esc(monthName(vm)))+'</div><div class="s">Opening '+esc(money(AV.open))+' from '+esc(monthName(AV.prevM))+'</div>'+GO+'</button>':(b.base>0||b.B>0)?TB('spend')+'<div class="l">Available to spend</div><div class="v num">'+esc(money(Math.max(0,b.left)))+'</div><div class="s">'+(b.daysLeft>0?esc(money(b.perDay))+' a day for '+b.daysLeft+' day'+(b.daysLeft>1?'s':''):'for '+esc(monthName(vm)))+'</div>'+spendNote+GO+'</button>':TB('spend')+'<div class="l">Available to spend</div><div class="v">-</div><div class="s">'+(salaryWait(vm)?'Record your salary for '+esc(monthName(vm)):vm<trackFrom()?'Begins in '+esc(monthName(trackFrom())):'Set salary and budget')+'</div>'+GO+'</button>';
   const leaseEnds=ls.map(endYM).filter(Boolean).sort();
-  const leaseTotal=ls.reduce((a,i)=>{const t=instList(i).reduce((q,r)=>q+r.amt,0);return a+(t>0?t:(i.type==='bnpl'?owedAt(i,curYM(),0):0))},0),leaseClr=Math.max(0,leaseTotal-((+r0.owedLease||0)+(+r0.owedBnpl||0))),cardClr=Math.max(0,origT-(+r0.owedCards||0));
+  const settledCash=i=>{if(!INST_PART(i.type)||!settleOf(i))return 0;const pa=payIdx()[i.id]||{};let q=0;Object.keys(pa).forEach(m=>pa[m].forEach(x=>{if(x.type==='exp')q+=x.amt}));return Math.round(q*100)/100},
+    leaseTotal=ls.reduce((a,i)=>{const t=instList(i).reduce((q,r)=>q+r.amt,0),sc=settledCash(i);return a+(sc>0?sc:(t>0?t:(i.type==='bnpl'?owedAt(i,curYM(),0):0)))},0),leaseClr=Math.max(0,leaseTotal-((+r0.owedLease||0)+(+r0.owedBnpl||0))),cardClr=Math.max(0,origT-(+r0.owedCards||0));
   if(!isCur)lring=mkRing(leaseTotal>0?Math.min(1,leaseClr/leaseTotal):null,'the '+lblLow('lease'));
   const CL=(v,tot)=>tot>0?'<div class="s2" title="Paid off so far, out of '+esc(money(tot))+' in total">Paid off '+esc(money(v))+'</div>':'';
   const cardTile=TB('cards','tile-ring')+'<div><div class="l">Credit cards owed</div><div class="v num">'+esc(money(r0.owedCards))+'</div><div class="s">'+esc(cs.length?(cardOwed>0.5?(clearYM?'Paid off by '+monthName(clearYM):'Will not be paid off'):'All paid off'):'Add cards in My plan')+'</div>'+(cs.length?CL(cardClr,origT):'')+GO+'</div>'+ring+'</button>';
@@ -2512,7 +2642,7 @@ function closeReport(){const w=document.getElementById('rptwrap');if(w)w.remove(
    then Money ahead: the next 12 months, total owed, debt-free date, receivables and payables
    then Suggestions. Every card uses the same calculations as before; nothing is hidden behind a setting. */
 function safeToday(b){
-  const day=dayIdx(curYM(),today()),spent=b.st.daily[day]||0,dl=Math.max(1,b.daysLeft||1),allow=Math.max(0,b.left+spent)/dl;
+  const AV=availInfo(curYM()),day=dayIdx(curYM(),today()),spent=b.st.daily[day]||0,dl=Math.max(1,(AV?AV.daysLeft:b.daysLeft)||1),allow=Math.max(0,(AV?AV.left:b.left)+spent)/dl;
   return{spent,dl,allow,rem:allow-spent};
 }
 function ovHowText(m,b){
@@ -2524,6 +2654,7 @@ function ovHowText(m,b){
 }
 function ovHero(m){
   const b=budgetInfo(m),isCur=m===curYM();
+  const AVh=availInfo(m);if(AVh)return ovHeroCash(m,AVh);
   if(!(b.B>0))return isCur?'':monthHero(m);
   const over=b.left<0;
   const lab='<div class="small muted" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase">Available to spend</div>';
@@ -2631,7 +2762,7 @@ function txSummary(m){
    +'<div class="kpi"><div class="l">Cash in</div><div class="v num" style="color:var(--accent-ink)">'+money(cin)+'</div></div>'
    +'<div class="kpi"><div class="l">Cash out</div><div class="v num">'+money(cout)+'</div></div>'
    +'<div class="kpi"><div class="l">Net</div><div class="v num" style="color:'+(net<0?'var(--bad)':'var(--accent-ink)')+'">'+money(net,true)+'</div></div>'
-   +(b.base>0?'<div class="kpi"><div class="l">Available to spend</div><div class="v num" style="color:'+(b.left<0?'var(--bad)':'var(--accent-ink)')+'">'+money(b.left)+'</div></div>':'')
+   +(()=>{const AV=availInfo(m),lv=AV?AV.left:b.left;return (AV||b.base>0)?'<div class="kpi"><div class="l">Available to spend</div><div class="v num" style="color:'+(lv<0?'var(--bad)':'var(--accent-ink)')+'">'+money(lv)+'</div></div>':''})()
    +'</div>'+(note?'<p class="hint" style="margin:0">'+esc(note)+'</p>':'')+carryHtml(m)+'</section>';
 }
 function transactionsTab(){
@@ -2800,7 +2931,7 @@ function cardPage(i){
   const k=(l,v,c)=>'<div class="kpi"><div class="l">'+esc(l)+'</div><div class="v num"'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</div></div>';
   const proj=[[0,'After this month\'s payment'],[5,'In 6 months']].map(p=>{const r=rows[p[0]];if(!r||!(+i.pay>0)||n.owed<=0.5)return '';const o=r.cardEnd[i.id]||0;return k(p[1]+' you owe',money(o))+(n.lim>0?k('Credit left then (estimate)',money(Math.max(0,n.lim-o))):'')}).join('');
   const ent=L.rows.slice().reverse().slice(0,80).map(r=>{const x=r.x,kind=cardKind(x),col=r.rvd?'var(--muted)':r.eff>0?'var(--bad)':'var(--accent-ink)';
-    const inner=(x.card?badge(x.cat):'<span class="badge" style="background:var(--k2)">'+(r.rvd?'&#8634;':'&#8595;')+'</span>')+'<span class="mid"><span class="t"'+(r.rvd?' style="text-decoration:line-through"':'')+'>'+esc(x.merchant||catName(x.cat))+'</span><span class="s">'+esc(kind+' · '+fmtDate(x.d)+(r.rvd?' · reversed'+(x.rvdOn?' on '+fmtDate(x.rvdOn):'')+', no effect on the card or the account':' · you owed '+money(r.run)+' after this'))+'</span></span><span class="amt num" style="color:'+col+(r.rvd?';text-decoration:line-through':'')+'">'+esc((r.rvd?'':r.eff>0?'+ ':'- ')+money(x.amt))+'</span>';
+    const inner=(x.card?badge(x.cat):'<span class="badge" style="background:var(--k2)">'+(r.rvd?'&#8634;':'&#8595;')+'</span>')+'<span class="mid"><span class="t"'+(r.rvd?' style="text-decoration:line-through"':'')+'>'+esc(x.merchant||catName(x.cat))+'</span><span class="s">'+esc(kind+' · '+fmtDate(x.d)+cycTag(x)+(r.rvd?' · reversed'+(x.rvdOn?' on '+fmtDate(x.rvdOn):'')+', no effect on the card or the account':' · you owed '+money(r.run)+' after this'))+'</span></span><span class="amt num" style="color:'+col+(r.rvd?';text-decoration:line-through':'')+'">'+esc((r.rvd?'':r.eff>0?'+ ':'- ')+money(x.amt))+'</span>';
     return '<button class="item" data-act="'+(r.rvd?'rev-open':'edit-tx')+'" data-id="'+esc(x.id)+'">'+inner+'</button>'}).join('');
   const stmt=st?'<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">Statement and due date<span class="sub">from your own statement days</span></h2><div class="kpis">'+k('Last statement',fmtDate(st.sdate))+k('Statement balance',money(st.bal))+(st.due?k('Payment due',fmtDate(st.due)+(st.overdue||st.minOverdue?' (overdue)':st.days!=null&&st.rem>0.005?' · in '+st.days+' day'+(st.days===1?'':'s'):''),(st.overdue||st.minOverdue)?'var(--bad)':''):'')+(st.min!=null?k('Minimum payment',money(st.min)):'')+k('Paid since statement',money(st.paid))+k('Still to pay on statement',money(st.rem),st.overdue?'var(--bad)':'')+'</div>'
      +'<p class="hint" style="margin:0">'+(st.rem<=0.005?(st.bal>0?'The last statement is paid in full. ':'Nothing was owed at the last statement. ')+'The next statement is on '+esc(fmtDate(st.nextS))+'.':(st.overdue?'<b>The due date has passed and '+esc(money(st.rem))+' of the statement is unpaid.</b> Pay as soon as you can; your bank may charge interest or a fee, which you can add with + Interest or fee.':st.minOverdue?'<b>The minimum payment was not met by the due date.</b>':'Pay the minimum '+(st.minRem!=null?'('+esc(money(st.minRem))+' still to go) ':'')+'to stay in good standing, or the statement balance to avoid interest. The next statement is on '+esc(fmtDate(st.nextS))+'.'))+'</p></section>'
@@ -2852,28 +2983,28 @@ function heldNotes(h){
 function heldCard(){
   if(!(S.profile.accounts||[]).length)return '';
   const h=moneyHeld();
-  return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">Where your money is<span class="sub">now</span></h2><div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>'+h.list.map(accRow).join('')+heldNotes(h)+'<div class="btns" style="justify-content:flex-start"><button class="btn ghost small" data-act="new-xfer">Move money</button><button class="btn ghost small" data-act="tab" data-v="accounts">Open bank accounts</button></div></section>';
+  return '<section class="card" style="display:grid;gap:10px"><h2 style="margin:0">Where your money is<span class="sub">now</span></h2><div class="kpis">'+heldK('In banks',h.banks)+heldK('Cash and wallets',h.cash)+heldK('Total you hold',h.total)+'</div>'+h.list.map(accRow).join('')+heldNotes(h)+cashViewHtml()+'<div class="btns" style="justify-content:flex-start"><button class="btn ghost small" data-act="new-xfer">Move money</button><button class="btn ghost small" data-act="tab" data-v="accounts">Open bank accounts</button></div></section>';
 }
 /* one account on its own: balance, the month's money in and out, and every entry with a running balance */
 function accountPage(a){
-  const m=ui.accM||ymOf(today()),L=accLedger(a,m),raw=allTxRaw(),isNow=m>=ymOf(today());
+  const m=ui.accM||curYM(),L=accLedger(a,m),raw=allTxRaw(),isNow=m>=curYM(),cy=cycOn();
   const nameOf=id=>{const x=(S.profile.accounts||[]).find(y=>y.id===id);return x?(x.bank||'Account')+(x.name?' · '+x.name:''):'another account'};
   const rows=L.rows.slice().reverse().map(r=>{
     const x=r.x,sign=x.type==='inc'?'+ ':'- ',col=r.set?'var(--muted)':(x.type==='inc'?'var(--accent-ink)':'var(--ink)');
     let t,s;
-    if(x.xf){const o=raw.find(y=>y.xf===x.xf&&y.id!==x.id);t=(x.type==='exp'?'Transfer to ':'Transfer from ')+nameOf(o&&o.acc);s='Moved between your accounts · '+fmtDate(x.d)}
-    else{t=x.merchant||catName(x.cat);s=catName(x.cat)+' · '+fmtDate(x.d)+(r.set?' · set aside for a goal, still in this account':'')}
+    if(x.xf){const o=raw.find(y=>y.xf===x.xf&&y.id!==x.id);t=(x.type==='exp'?'Transfer to ':'Transfer from ')+nameOf(o&&o.acc);s='Moved between your accounts · '+fmtDate(x.d)+cycTag(x)}
+    else{t=x.merchant||catName(x.cat);s=catName(x.cat)+' · '+fmtDate(x.d)+cycTag(x)+(r.set?' · set aside for a goal, still in this account':'')}
     s+=' · balance '+money(r.run);
     const inner=(x.xf?'<span class="badge" style="background:var(--k2)">⇄</span>':badge(x.cat))+'<span class="mid"><span class="t">'+esc(t)+'</span><span class="s">'+esc(s)+'</span></span><span class="amt num" style="color:'+col+'">'+esc(sign+money(x.amt))+'</span>';
     return x.xf?'<button class="item" data-act="edit-xfer" data-id="'+esc(x.xf)+'">'+inner+'</button>':'<button class="item" data-act="edit-tx" data-id="'+esc(x.id)+'">'+inner+'</button>';
   }).join('');
   const sw=(l,v,c)=>'<div class="kpi"><div class="l">'+esc(l)+'</div><div class="v num"'+(c?' style="color:'+c+'"':'')+'>'+esc(money(v))+'</div></div>';
   return '<section class="hero"><p class="hero-line">'+esc(nameOf(a.id))+' holds <strong class="big num">'+money(balance(a))+'</strong> now</p><p class="muted small" style="margin:0">'+esc(a.type||'')+(a.last4?' · ***'+esc(a.last4):'')+' · opening balance '+esc(money(a.opening||0))+'</p><div class="btns" style="justify-content:flex-start"><button class="btn ghost" data-act="acc-back">‹ All accounts</button><button class="btn" data-act="acc-add" data-id="'+esc(a.id)+'">+ Add entry</button><button class="btn ghost" data-act="edit-acc" data-id="'+esc(a.id)+'">Edit account</button>'+'<button class="btn ghost" data-act="new-xfer">Move money</button></div></section>'
-   +'<section class="card" style="display:grid;gap:10px"><div class="btns" style="justify-content:space-between;align-items:center"><button class="btn ghost small" data-act="accm" data-v="-1" aria-label="Earlier month">‹</button><h2 style="margin:0">'+esc(monthName(m))+'</h2><button class="btn ghost small" data-act="accm" data-v="1" aria-label="Later month"'+(isNow?' disabled':'')+'>›</button></div>'
-   +'<div class="kpis">'+sw('Start of month',L.opening)+sw('Money in',L.inn,'var(--accent-ink)')+sw('Money out',L.out)+sw('End of month',L.closing)+'</div>'
+   +'<section class="card" style="display:grid;gap:10px"><div class="btns" style="justify-content:space-between;align-items:center"><button class="btn ghost small" data-act="accm" data-v="-1" aria-label="Earlier month">‹</button><h2 style="margin:0">'+esc(cy?periodLabel(m):monthName(m))+'</h2><button class="btn ghost small" data-act="accm" data-v="1" aria-label="Later month"'+(isNow?' disabled':'')+'>›</button></div>'
+   +'<div class="kpis">'+sw(cy?'Start of cycle':'Start of month',L.opening)+sw('Money in',L.inn,'var(--accent-ink)')+sw('Money out',L.out)+sw(cy?'End of cycle':'End of month',L.closing)+'</div>'
    +(L.ok?'':'<p class="hint" style="margin:0;color:var(--bad)">The running balance does not match the account balance for this month. Use Check my financial data in Backup and data.</p>')
-   +'<p class="hint" style="margin:0">Start of month + money in − money out = end of month. Calendar months, like a bank statement. Money set aside for a goal inside this account is shown but does not change the balance.</p>'
-   +(rows||'<div class="empty"><strong>Nothing in '+esc(monthName(m))+'</strong>No entries for this account in this month.</div>')+'</section>';
+   +'<p class="hint" style="margin:0">'+(cy?'Start of cycle + money in − money out = end of cycle. Each cycle runs from your pay day to the day before the next one, the same as Overview, Transactions and My plan, so an entry dated on or after the pay day is in the next cycle. The Month check under Backup and data still uses calendar months, like a bank statement. ':'Start of month + money in − money out = end of month. Calendar months, like a bank statement. ')+'Money set aside for a goal inside this account is shown but does not change the balance.</p>'
+   +(rows||'<div class="empty"><strong>Nothing in '+esc(monthName(m))+(cy?' cycle':'')+'</strong>No entries for this account in this '+(cy?'cycle':'month')+'.</div>')+'</section>';
 }
 function accountsTab(){
   const acc=S.profile.accounts;const tot=acc.reduce((s,a)=>s+balance(a),0),ma=mainAcc();
@@ -2903,7 +3034,7 @@ function paceChart(m,W){
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cumulative spending for '+esc(monthName(m))+' against an even pace to the budget"><title>Cumulative spending against budget pace</title>'+g+xl+pacePath+act+'</svg>';
 }
 function monthsChart(m,W){
-  const ms=[];for(let i=-5;i<=0;i++)ms.push(addM(ymOf(today())>m?ymOf(today()):m,i));
+  const ms=[];for(let i=-5;i<=0;i++)ms.push(addM(curYM()>m?curYM():m,i));
   const vals=ms.map(k=>mstats(k).spent),B=budgetFor(ui.month);
   const H=190,L=46,R=10,T=14,Bt=26,maxV=Math.max(B,...vals,1)*1.1,step=niceStep(maxV/4);
   const y=v=>T+(1-v/maxV)*(H-T-Bt),bw=(W-L-R)/ms.length;
@@ -3002,6 +3133,10 @@ function instPaid(i,ym){
 }
 const rowLeft=r=>(r.paid||r.earlier)?0:Math.max(0,cur2(r.amt-(r.part||0)));
 const leftAmt=d=>d.rem>0.005?d.rem:d.amt;
+/* the two answers for a past instalment with nothing recorded (see instList): never chosen for you */
+const confBtn=(i,r,v,label,cls)=>'<button class="btn '+(cls||'ghost ')+'small" data-act="conf-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-v="'+v+'">'+label+'</button>';
+const confBtns=(i,r)=>r.unc?confBtn(i,r,'paid','I paid it','')+confBtn(i,r,'owed','Not paid'):r.cfd==='paid'?confBtn(i,r,'owed','Not paid'):r.cfd==='owed'?confBtn(i,r,'paid','Was paid'):'';
+const confPill=r=>r.unc?'<span class="pill warn">Not recorded · please confirm</span>':r.cfd==='paid'?'<span class="pill muted">Paid earlier · you confirmed</span>':'<span class="pill muted">Paid earlier</span>';
 /* before a lease, pay-later plan or seettu is edited, every payment already made for it keeps the amount that was due at the time, so changing the amount later never changes a past month */
 function stampDue(item){
   if(!item||!INST_PART(item.type))return;
@@ -3020,7 +3155,7 @@ function settleOf(i){
   if(a)Object.keys(a).forEach(m=>a[m].forEach(x=>{if(x.settle&&x.type==='exp'&&(!s||m<s.ym))s={ym:m,tx:x}}));
   return (P0[key]=s);
 }
-const trackFrom=()=>{const m=ymOf(today()),s=S.profile&&S.profile.since;return s&&s>m?s:m};
+const trackFrom=()=>{const m=curYM(),s=S.profile&&S.profile.since;return s&&s>m?s:m};
 function hasSched(i){if(i.type==='card'||i.type==='income')return false;if(i.type==='bnpl'&&!i.until)return false;return !!endYM(i)}
 function instList(i){
   if(!hasSched(i))return [];
@@ -3028,11 +3163,14 @@ function instList(i){
   const n=mDiff(s,e)+1,tf=trackFrom(),out=[],st=INST_PART(i.type)?settleOf(i):null;
   /* in the financial cycle view, an instalment with a due day whose due date fell in a cycle before the current one is also "paid earlier" (the same rule as for months before this one) */
   const cyc=cycOn()&&dueDay(i),cf=(S.profile&&S.profile.since&&S.profile.since>curYM())?S.profile.since:curYM();
+  const sn=S.profile&&S.profile.since,cfm=(i&&i.cf)||{};
   for(let k=0;k<n&&k<600;k++){
     const m=addM(s,k),paid0=instPaid(i,m),pt=INST_PART(i.type)?instPart(i,m):0,snap=INST_PART(i.type)&&instLinked(i,m).some(x=>+x.due>0);
     /* an instalment on or before the month of a confirmed early settlement is closed by it */
     const sf=!paid0&&st&&m<=st.ym,paid=paid0||sf;
-    out.push({n:k+1,total:n,ym:m,amt:snap?instDueSnap(i,m):monthAmt(i,m),paid,ip:INST_PART(i.type),part:pt,rem:(!paid&&pt>0.005)?instRem(i,m):0,earlier:!paid&&!(pt>0.005)&&(m<tf||(cyc&&dueLab(i,m)<cf)),tx:sf?st.tx:instTx(i,m),txs:instLinked(i,m),sd:(sf||(st&&m===st.ym))?st.tx.d:''});
+    /* a past instalment with nothing recorded is "paid earlier" (never guessed to be owed). From your start month on, Monthra asks you to confirm it: "I paid it" keeps it paid, "Not paid" makes it owed and overdue. Until you answer, it changes no total. */
+    const base=!paid&&!(pt>0.005)&&(cyc?dueLab(i,m)<cf:m<tf),askable=!!(base&&INST_PART(i.type)&&sn&&sn<=curYM()&&(cyc?dueLab(i,m):m)>=sn),dec=askable?cfm[m]:'';
+    out.push({n:k+1,total:n,ym:m,amt:snap?instDueSnap(i,m):monthAmt(i,m),paid,ip:INST_PART(i.type),part:pt,rem:(!paid&&pt>0.005)?instRem(i,m):0,earlier:base&&dec!=='owed',unc:askable&&!dec,cfd:dec||'',tx:sf?st.tx:instTx(i,m),txs:instLinked(i,m),sd:(sf||(st&&m===st.ym))?st.tx.d:''});
   }
   return out;
 }
@@ -3075,7 +3213,7 @@ function activeAt(i,ym){
 }
 function amtAt(i,ym){const gv=payGoalAmt(i,ym);if(gv!=null)return gv;let a=+i.amount||0;if(ym&&i.changes&&i.changes.length)i.changes.slice().sort((x,y)=>x.from<y.from?-1:1).forEach(c=>{if(c.from&&c.from<=ym&&+c.amount>0)a=+c.amount});return a}
 function monthAmt(i,ym){const a=amtAt(i,ym);return i.type==='bnpl'?a*pmf(i.freq):a}
-function readChange(){const f=val('i-chfrom'),a=parseFloat(val('i-chamt'));return(f&&a>0)?[{from:f,amount:a}]:[]}
+function readChange(){const f=val('i-chfrom'),a=amtIn(val('i-chamt'));return(f&&a>0)?[{from:f,amount:a}]:[]}
 function owedAt(i,ym,k){
   if(i.type!=='bnpl'&&i.type!=='lease')return 0;
   if(i.type==='bnpl'&&!i.until)return Math.max(0,(+i.amount||0)*((+i.left||0)-pmf(i.freq)*k));
@@ -3323,8 +3461,8 @@ function schedView(){
     const done=L.filter(r=>r.paid||r.earlier).length,left=L.reduce((s,r)=>s+rowLeft(r),0),pct=done/L.length*100,e=endYM(i);
     const lines=L.map(r=>{
       const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
-      const part=!r.paid&&r.rem>0.005,st=r.paid?'<span class="pill good">'+(r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):'')+'</span>':part?'<span class="pill warn">Part paid · '+esc(money(r.rem))+' left</span>':r.earlier?'<span class="pill muted">Paid earlier</span>':over?'<span class="pill bad">Overdue</span>':now?'<span class="pill warn">Due this month</span>':'<span class="pill muted">Upcoming</span>';
-      const b=r.sd?'':r.paid?'<button class="btn ghost small paidb" data-act="unpay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-arm="Tap again to undo">Paid ✓</button>':r.earlier?'':'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>';
+      const part=!r.paid&&r.rem>0.005,st=r.paid?'<span class="pill good">'+(r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):'')+'</span>':part?'<span class="pill warn">Part paid · '+esc(money(r.rem))+' left</span>':r.earlier?confPill(r):over?'<span class="pill bad">Overdue'+(r.cfd==='owed'?' · you confirmed':'')+'</span>':now?'<span class="pill warn">Due this month</span>':'<span class="pill muted">Upcoming</span>';
+      const b=r.sd?'':r.paid?'<button class="btn ghost small paidb" data-act="unpay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'" data-arm="Tap again to undo">Paid ✓</button>':r.earlier?confBtns(i,r):'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>'+confBtns(i,r);
       return '<div class="sch'+(r.paid||r.earlier?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+esc(monthName(r.ym,true))+' '+r.ym.slice(0,4)+'</span><span class="sa num">'+esc(money(r.amt))+'</span><span class="ss">'+st+'</span><span class="sb">'+b+'</span></div>';
     }).join('');
     h+='<section class="card"><h2><span>'+esc(i.name)+endDot(i)+'</span><span class="sub">'+esc(i.type==='lease'?lbl('lease'):i.type==='seettu'?lbl('seettu'):i.type==='bnpl'?(i.provider&&i.provider!=='BNPL'?i.provider:'Pay later'):lbl('fixed'))+'</span></h2>'
@@ -3363,7 +3501,7 @@ function planTab(){
   /* "Paid so far" counts the savings goals too, because "All payments" does */
   const due=dueItems(vm),pays=due.filter(d=>d.kind!=='income'),paidA=pays.filter(d=>d.paid||d.earlier).reduce((s,d)=>s+d.amt,0)+pays.filter(d=>!d.paid&&!d.earlier).reduce((s,d)=>s+(d.part||0),0)+(P.goals||[]).reduce((s,g)=>{const pl=(k>=0&&k<=60)?goalAmt(g,vm,k):0,gt=refTx(vm).filter(x=>x.ref===g.id).reduce((a,x)=>a+x.amt,0);return s+Math.min(gt,pl)},0);
   /* the Overview's figure, shown here as well so the two pages can be compared: Left after payments is before everyday spending, Available to spend is after it */
-  const bn0=budgetInfo(vm),availNow=(bn0.base>0||bn0.B>0)?'<p class="hint" style="margin:8px 0 0"><b>Available to spend now: '+esc(money(Math.max(0,bn0.left)))+'</b>, the same figure as on the Overview. It starts from your monthly budget, adds extra income and what carried over, and takes off what you have spent so far. <button type="button" class="linkb" data-act="tile" data-v="spend">How is this worked out?</button></p>':'';
+  const bn0=budgetInfo(vm),av0=availInfo(vm),availNow=av0?'<p class="hint" style="margin:8px 0 0"><b>'+(av0.phase==='now'?'Available to spend now: ':'Closed with ')+esc(money(av0.left))+'</b>, the same figure as on the Overview. It is the money really in your bank and cash accounts, less payments still due. <button type="button" class="linkb" data-act="tile" data-v="spend">How is this worked out?</button></p>':(bn0.base>0||bn0.B>0)?'<p class="hint" style="margin:8px 0 0"><b>Available to spend now: '+esc(money(Math.max(0,bn0.left)))+'</b>, the same figure as on the Overview. It starts from your monthly budget, adds extra income and what carried over, and takes off what you have spent so far. <button type="button" class="linkb" data-act="tile" data-v="spend">How is this worked out?</button></p>':'';
   const note0=k<0?'<p class="hint" style="margin:6px 0 0">This month has passed. It shows what was planned and what you marked as paid.</p>':k>60?'<p class="hint" style="margin:6px 0 0">This month is more than five years ahead, so only your fixed payments are shown.</p>':'';
   const note=(cycOn()?cycPlanNote(vm):'')+note0;
   const credNote=cards.map(i=>({i,c:cardCredit(i)})).filter(x=>x.c>0.005).map(x=>'<p class="hint" style="margin:6px 0 0"><b>Credit with '+esc(itTitle(x.i))+':</b> you have a credit of '+esc(money(x.c))+' with this card (paid or refunded more than you owed). It shows as 0 owed and is used up by your next purchases on it. Check it against your card statement.</p>').join('');
@@ -3520,7 +3658,7 @@ function creditSheet(d,custom){
 /* validates the credit form and adds or updates the credit; returns '' when saved, otherwise the message to show */
 function saveCredit(b){
   const id=b.dataset.id||'',old=id?(S.profile.items||[]).find(x=>x.id===id):null;
-  const tsel=val('ci-type'),other=val('ci-other').trim(),name=val('ci-name').trim(),sd=val('ci-start'),ed=val('ci-end'),amt=parseFloat(val('ci-amt'));
+  const tsel=val('ci-type'),other=val('ci-other').trim(),name=val('ci-name').trim(),sd=val('ci-start'),ed=val('ci-end'),amt=amtIn(val('ci-amt'));
   if(!tsel&&!(old&&!old.ctype))return 'Choose what kind of loan or plan it is.';
   if(tsel==='other'&&!other)return 'Type what kind of credit it is.';
   if(!name)return 'Name.';
@@ -3539,6 +3677,7 @@ function saveCredit(b){
   const it=isB?{id:old?old.id:uid(),type:'bnpl',name,provider:(old&&old.provider)||'BNPL',amount:amt,left:n,freq:'monthly',next:sd,from:s0,until:e0,ctype:ct}
               :{id:old?old.id:uid(),type:'lease',name,amount:amt,term:n,start:sd,from:s0,until:e0,paid:(old&&old.paid!=null?old.paid:''),ctype:ct};
   if(old&&old.changes&&old.changes.length)it.changes=old.changes;
+  if(old&&old.cf&&Object.keys(old.cf).length)it.cf=old.cf;
   if(fin>0){it.fin=fin;if(rate>0)it.rate=rate}   /* optional and only what was typed; nothing is ever filled in for the owner */
   if(!S.profile.items)S.profile.items=[];
   if(old){stampDue(old);Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
@@ -3611,7 +3750,7 @@ function goalSync(id){
 }
 function creditPrev(){
   const on=document.getElementById('ci-on'),pv=document.getElementById('ci-prev');if(!on)return;
-  const sd=val('ci-start'),ed=val('ci-end'),amt=parseFloat(val('ci-amt'));
+  const sd=val('ci-start'),ed=val('ci-end'),amt=amtIn(val('ci-amt'));
   let text='',tot='';
   if(sd&&ed&&ymOf(ed)>=ymOf(sd)){
     const s=ymOf(sd),e=ymOf(ed),cur=curYM(),T=mDiff(s,e)+1;
@@ -3660,12 +3799,12 @@ function pgFill(id){
 function pgCalc(which){
   const c=ui.pgCtx;if(!c)return;const set=(k,v)=>{const e=document.getElementById(k);if(e)e.value=v};
   if(which==='pg-fin'){const m=parseInt(val('pg-fin'),10);if(m>=1)set('pg-pay',c.payFor(m))}
-  else{const p=parseFloat(val('pg-pay'));if(p>0){const m=c.monthsFor(p);set('pg-fin',m>0?m:'')}}
+  else{const p=amtIn(val('pg-pay'));if(p>0){const m=c.monthsFor(p);set('pg-fin',m>0?m:'')}}
   pgPrev();
 }
 function pgPrev(){
   const c=ui.pgCtx,e=document.getElementById('pg-prev');if(!c||!e)return;
-  const m=parseInt(val('pg-fin'),10),p=parseFloat(val('pg-pay'));
+  const m=parseInt(val('pg-fin'),10),p=amtIn(val('pg-pay'));
   if(!(p>0)){e.textContent='';return}
   if(!(m>=1)){e.textContent='At '+money(p)+' a month this would never be paid off. Pay a little more.';return}
   let t='Finished by '+monthName(addM(c.from,m-1))+', paying '+money(p)+' a month';
@@ -3930,8 +4069,8 @@ function plHtml(){
   const credit='<div>'+H('Credit payments (cards, loans, leases and payments)')+tbl((credRows.length?credRows:[none]).concat([R('Total credit payments',d.credT,'tot')]))+(dueT>0?'<p class="hint">Still to pay on credit this month: '+esc(money(dueT))+'. It is added here once you mark it paid.</p>':'')+'</div>';
   const fixed='<div>'+H('Other fixed payments and savings')+tbl((fixRows.length?fixRows:[none]).concat([R('Total other fixed payments',d.fixT+d.asideT,'tot')]))+'</div>';
   const everyday='<div>'+H('Income and expenses (earned income less everyday spending)')+tbl([R('Income you earned',d.incT),R('Everyday spending',-d.exT),R(d.incT-d.exT>=0?'Left after everyday spending':'Everyday spending is more than income',d.incT-d.exT,'tot')])+'</div>';
-  const rf=rollForward(m),open0=rf.reduce((s,r)=>s+r.begin,0),end0=rf.reduce((s,r)=>s+r.end,0),linkNet=(d.cashIn-d.unlinkedIn)-(d.outT-d.unlinkedOut),chk=Math.abs(open0+linkNet-end0)<0.005;
-  const acct=rf.length?'<div>'+H('Cash in your accounts')+tbl([R('At the start of '+monthName(m),open0),R('Net cash flow in accounts',linkNet),R('At the end of '+monthName(m),end0,'tot')])+'<p class="hint">'+(chk?'Start plus net cash flow equals end. ':'<strong>This does not add up. Open Check my financial data under Backup and data.</strong> ')+'Moving money between your own accounts, and setting money aside inside an account, change nothing here.</p></div>':'';
+  const cy=cycOn(),rf=cy?rollForwardP(m):rollForward(m),open0=rf.reduce((s,r)=>s+r.begin,0),end0=rf.reduce((s,r)=>s+r.end,0),linkNet=cy?rf.reduce((s,r)=>s+r.inn-r.out,0):(d.cashIn-d.unlinkedIn)-(d.outT-d.unlinkedOut),chk=Math.abs(open0+linkNet-end0)<0.005&&(!cy||rf.every(r=>r.ok)),per=cy?monthName(m)+' financial cycle':monthName(m);
+  const acct=rf.length?'<div>'+H('Cash in your accounts')+tbl([R('At the start of '+per,open0),R('Net cash flow in accounts',linkNet),R('At the end of '+per,end0,'tot')])+'<p class="hint">'+(chk?'Start plus net cash flow equals end. ':'<strong>This does not add up. Open Check my financial data under Backup and data.</strong> ')+'Moving money between your own accounts, and setting money aside inside an account, change nothing here.</p></div>':'';
   const result='<div>'+H('Cash in and out for '+monthName(m))+tbl([R('Income you earned',d.incT),R('Money returned to you (not income)',d.other),R('Refunds and reimbursements (not income)',d.refT),R('Total money in',d.cashIn,'tot'),R(d.cardBuyT>0||d.cardRefT>0?'Everyday spending paid from accounts and cash':'Everyday spending',-d.exCash),R('Credit payments (paying off what you owe)',-d.credT),R('Other fixed payments and savings',-d.fixT),R('Total money out',-d.outT,'tot'),R(d.net>=0?'More money came in than went out':'More money went out than came in',d.net,'tot')])
     +(d.other>0?'<p class="hint">Money returned to you is a repaid loan or a seettu payout, your own money coming back. It is cash in, but it is not income.</p>':'')
     +(d.cardBuyT>0?'<p class="hint">'+esc(money(d.cardBuyT))+' of spending was charged to a credit card. It leaves your accounts only when you pay the card.</p>':'')
@@ -4053,7 +4192,7 @@ function helpSheet(){
    +'<div class="btns" style="justify-content:flex-start;margin-bottom:6px"><button class="btn" data-act="tasks">What do you want to do?</button></div>'
    +'<div class="help"><h3>Every day</h3><ol><li>When you spend or get money, press the blue <b>+ Add</b> button. If you took cash out of the bank, or moved money between your own accounts, choose <b>Move money</b> at the top of that screen.</li><li>Type <b>how much</b> and <b>what it was for</b>. The type of spending is chosen for you.</li><li>Press <b>Save</b>. That is all.</li></ol>'
    +'<h3>Every month</h3><ol><li>When you pay a bill, a card or a loan, open <b>My plan</b> and press <b>Mark paid</b> next to it. Each month starts as unpaid. Use the arrows at the top to move to another month, and <b>All payments</b> to tick off every payment, even ones you paid early.</li><li>Look at the <b>Overview</b>. Green means you are doing well. Orange means be careful. Red means act now.</li><li>At the end of the month, open <b>Statement</b> to print or save a report.</li></ol>'
-   +'<h3>Good to know</h3><ul><li><b>Left after payments</b> is your income minus everything you must pay.</li><li><b>Moving your own money</b> (for example taking 5,000 out of a bank account with 20,000 as cash) is not spending. Bank 15,000 plus Cash 5,000 is still 20,000.</li><li><b>Available to spend</b> is your monthly budget, plus any extra income you record, plus what was left over from last month (or minus what you overspent), minus what you have spent. Your salary is not counted twice.</li><li>If you have no loans or payment plans, leave that part empty. Nothing is planned for it.</li><li>On <b>My plan</b>, press <b>Customize my plan</b> to add a loan, lease or payment plan, and to choose which credit types you want to see.</li><li>On <b>Transactions</b>, tick entries to mark them, then delete them together. Press <b>Undo</b> straight away if you change your mind.</li><li>'+(cloudOn()&&cloudSess()?'Your numbers are saved in your online account, so they open on any device where you log in. Use <b>Backup and data</b> in the menu to download a backup now and then.':'Your numbers are saved in this browser on this device. Use the same browser, and use <b>Backup and data</b> in the menu to download a backup now and then.')+'</li><li><b>Word meanings</b> explains money words such as EPF, APIT and seettu.</li></ul></div>'
+   +'<h3>Good to know</h3><ul><li><b>Left after payments</b> is your income minus everything you must pay.</li><li><b>Moving your own money</b> (for example taking 5,000 out of a bank account with 20,000 as cash) is not spending. Bank 15,000 plus Cash 5,000 is still 20,000.</li>'+(availCash()?'<li><b>Available to spend</b> is the money you really have in your bank and cash accounts (what you did not spend last month is already in it), less the payments still due. Your monthly budget is shown in Monthly progress.</li>':'<li><b>Available to spend</b> is your monthly budget, plus any extra income you record, plus what was left over from last month (or minus what you overspent), minus what you have spent. Your salary is not counted twice.</li>')+'<li>If you have no loans or payment plans, leave that part empty. Nothing is planned for it.</li><li>On <b>My plan</b>, press <b>Customize my plan</b> to add a loan, lease or payment plan, and to choose which credit types you want to see.</li><li>On <b>Transactions</b>, tick entries to mark them, then delete them together. Press <b>Undo</b> straight away if you change your mind.</li><li>'+(cloudOn()&&cloudSess()?'Your numbers are saved in your online account, so they open on any device where you log in. Use <b>Backup and data</b> in the menu to download a backup now and then.':'Your numbers are saved in this browser on this device. Use the same browser, and use <b>Backup and data</b> in the menu to download a backup now and then.')+'</li><li><b>Word meanings</b> explains money words such as EPF, APIT and seettu.</li></ul></div>'
    +'<div class="btns"><button class="btn ghost" data-act="tour">Show me around</button><button class="btn" data-act="close">Got it</button></div>';
 }
 const TOUR=[
@@ -4425,9 +4564,9 @@ function instSheet(d){
     L.forEach(r=>{
       total++;const dn=r.paid||r.earlier,part=!dn&&r.rem>0.005;if(dn)done++;else left+=rowLeft(r);
       const lb=dueLab(i,r.ym),over=!r.paid&&!r.earlier&&lb<cur,now=lb===cur;
-      const st=r.paid?pill((r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):''),'good'):part?pill('Part paid · '+M(r.rem)+' left','warn'):r.earlier?pill('Paid earlier','muted'):over?pill('Overdue','bad'):now?pill('Due this month','warn'):pill('Upcoming','muted');
-      const sx=splRow[r.ym],sxt=sx?'<small class="muted" style="display:block">interest about '+M(sx.int)+' (estimate)</small>':'';
-      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&hasSched(i)?'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>':'')+'</span></div>';
+      const st=r.paid?pill((r.sd?'Settled early':'Paid')+(r.tx?' '+esc(fmtDate(r.tx.d)):''),'good'):part?pill('Part paid · '+M(r.rem)+' left','warn'):r.earlier?(r.unc?pill('Not recorded · please confirm','warn'):pill('Paid earlier'+(r.cfd==='paid'?' · you confirmed':''),'muted')):over?pill('Overdue'+(r.cfd==='owed'?' · you confirmed':''),'bad'):now?pill('Due this month','warn'):pill('Upcoming','muted');
+      const sx=splRow[r.ym],ovp=(r.paid&&!r.sd&&r.part>r.amt+0.005)?'<small class="muted" style="display:block">paid '+M(r.part-r.amt)+' more than this instalment; the extra is not taken off later months</small>':'',sxt=(sx?'<small class="muted" style="display:block">interest about '+M(sx.int)+' (estimate)</small>':'')+ovp;
+      lines+='<div class="sch'+(dn?' done':'')+(now?' now':'')+'"><span class="sn">'+r.n+'</span><span class="sm">'+mon(r.ym)+sxt+'</span><span class="sa num">'+M(r.amt)+'</span><span class="ss">'+st+'</span><span class="sb">'+(!dn&&hasSched(i)?'<button class="btn '+((over||now||part)?'':'ghost ')+'small" data-act="pay-inst" data-id="'+esc(i.id)+'" data-m="'+r.ym+'"'+(part?' data-amt="'+r.rem+'"':'')+'>'+(part?'Pay the rest':'Mark paid')+'</button>':'')+(r.earlier||(!r.paid&&r.cfd==='owed')?confBtns(i,r):'')+'</span></div>';
       lastYM=r.ym;
     });
     pct=total?done/total*100:0;
@@ -4439,7 +4578,7 @@ function instSheet(d){
   return head(i.type==='card'?itTitle(i):i.name)+'<div class="small muted" style="margin-top:-6px">'+esc(kind)+'</div>'
     +'<div class="bar" role="img" aria-label="'+Math.round(pct)+' percent paid"><i style="width:'+pct+'%;background:var(--accent)"></i></div>'+sumH
     +(lines?'<div class="schl ilist">'+lines+'</div>':'<div class="empty">No payments to show yet.</div>')
-    +'<p class="hint">Paid earlier means it was paid before you started using Monthra. Mark a payment as paid in My plan when you really pay it. A payment that is less than what was due shows as Part paid, and Pay the rest adds the difference.</p>'
+    +'<p class="hint">Paid earlier means it was paid before you started using Monthra. From your start month on, a past payment with nothing recorded says Not recorded: tap I paid it to keep it as paid, or Not paid to count it as owed. Nothing is counted as owed until you say so. Mark a payment as paid in My plan when you really pay it. A payment that is less than what was due shows as Part paid, and Pay the rest adds the difference.</p>'
     +settleBox(i)
     +'<div class="btns">'+back+'<button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="edit-item" data-id="'+esc(i.id)+'">Edit</button><button class="btn" data-act="tab" data-v="plan">Open My plan</button></div>';
 }
@@ -4480,7 +4619,9 @@ function tileSheet(d){
   if(d.v==='spend'){
     const b=budgetInfo(cur),auto=P.budgetMode==='auto'&&T.sal>0;
     title='Available to spend';
-    if(!b.base)body='<div class="empty">Set your salary and monthly budget to see this.</div>';
+    const AV=availInfo(ui.month&&ui.month<cur?ui.month:cur);
+    if(AV)body=availBodyHtml(AV);
+    else if(!b.base)body='<div class="empty">Set your salary and monthly budget to see this.</div>';
     else{
       body=(auto?R('Income for '+monthName(cur),m(T.sal))+R('Bills and payments','- '+m(T.commit),'','Everything in Fixed payments')+R('Monthly budget (what is left)',m(b.base),'tot'):R('Monthly budget (the amount you typed)',m(b.base),'tot'))
         +(b.extra>0.005?R('Income you added','+ '+m(b.extra),'','Extra income recorded this month, not counting your salary'):'')
@@ -4491,7 +4632,7 @@ function tileSheet(d){
         +R('Available to spend',m(b.left),'tot'+(b.left<0?' bad':''))
         +(b.daysLeft>0?SEC('Per day')+R('Days left this month',String(b.daysLeft))+R('You can spend about',m(b.perDay)+' a day'):'');
     }
-    hint='Everyday spending means food, travel, shopping and other things you record in Transactions. Your bills and payments are already taken out, so they are not counted again here. Income you add, and money left over from last month, are added to what you can spend. Money you pay back on what you owe (Money owed, Pay) is taken off, because it was not in your plan.';
+    hint=AV?'This is the money in your bank and cash accounts, less the payments still due. Credit-card limits are never counted, and a card purchase comes off when you repay the card. Subscriptions are only reminders, so they are not included until you record them. Your monthly budget is on the Budget tab.':'Everyday spending means food, travel, shopping and other things you record in Transactions. Your bills and payments are already taken out, so they are not counted again here. Income you add, and money left over from last month, are added to what you can spend. Money you pay back on what you owe (Money owed, Pay) is taken off, because it was not in your plan.';
     btn=go('budget','Open Budget');
   }else if(d.v==='cards'){
     const cards=(P.items||[]).filter(i=>i.type==='card'),tgt=targetYM(),cy=clearYMOf(rows,null);
@@ -5178,6 +5319,10 @@ function dataCheck(){
   const eff=cardEffAll();
   items.filter(i=>i.type==='card').forEach(i=>{const e=eff[i.id]||0,op=isFinite(+i.open)&&i.open!==undefined&&i.open!==null?+i.open:((+i.balance||0)-e),raw=Math.round((op+e)*100)/100;if(raw<-0.005)add('note','Card has a credit balance',itTitle(i)+' · credit '+money(-raw),'Payments or refunds on this card are more than what was owed. Monthra shows 0 owed and keeps the credit (it is also shown on My plan).','Check the card payments, or the balance you typed for the card.')});
   rps.forEach(r=>{if((+r.paid||0)>(+r.amount||0)+0.005)add('note','Money owed is settled for more than the total',(r.who||'')+' · paid '+money(+r.paid||0)+' of '+money(+r.amount||0),'The amount still owed shows as 0.','Open it in Money owed and correct the total or the paid amount.')});
+  /* an instalment paid with more than it was due: the extra is never guessed to belong to a later month, so say so */
+  items.filter(i=>i&&(i.type==='lease'||i.type==='bnpl'||i.type==='seettu')&&hasSched(i)).forEach(i=>instList(i).forEach(r=>{if(r.paid&&!r.sd&&r.part>r.amt+0.005)add('note','Paid more than the instalment',(i.name||'')+' · '+monthName(r.ym)+' · paid '+money(r.part)+' of '+money(r.amt),'The extra '+money(r.part-r.amt)+' is not taken off later instalments, so what you still owe may be shown higher than it really is.','If it was a prepayment, mark the next month as paid, or ask your lender about settling early. If it was a fee or a late charge, no change is needed.')}));
+  /* past instalments with nothing recorded since the start month: asked about, never assumed owed */
+  items.filter(i=>i&&INST_PART(i.type)&&hasSched(i)).forEach(i=>{const u=instList(i).filter(r=>r.unc);if(u.length)add('note','Past payments not recorded',(i.name||'')+' · '+u.length+' payment'+(u.length>1?'s':'')+' ('+u.map(r=>monthName(r.ym,true)+' '+r.ym.slice(0,4)).join(', ')+')','Nothing is recorded for these, so Monthra does not count them as owed and does not count them as paid by you either.','Open the payment list. Tap I paid it if you paid it, or Not paid if it is still owed.')});
   /* savings goals */
   allocCheck().forEach(a=>add('warn','Savings goals set aside more than the account holds',a.name+': account '+money(a.balance)+', goals '+money(a.allocated)+' ('+a.goals.map(g=>g.name+' '+money(g.saved)).join(', ')+'), over by '+money(a.over),'Your goals together are more than the money really in this account. Monthra changes nothing.','Lower a goal, add money to the account, or link a goal to a different account.'));
   goals.forEach(g=>{if(g.acc&&!acI[g.acc])add('warn','A goal is linked to an account that no longer exists',g.name,'The goal is counted as separate money.','Open the goal and choose an account.');else if(!g.acc&&(+g.saved||0)>0&&accs.length&&!P.sample)add('note','A goal is not linked to an account',g.name+' · '+money(+g.saved||0),'It is counted as separate money in your net worth. If the money is inside an account, it is counted twice.','Open the goal and choose the account that holds the money.')});
@@ -5235,6 +5380,7 @@ function dataSheet(){
 function settingsSheet(){
   const p=S.profile,auto=p.budgetMode==='auto';
   return head('Budget and limits')
+   +'<div class="field"><label for="g-avail">What should Available to spend show?</label><select id="g-avail"><option value="cash"'+(availCash()?' selected':'')+'>The real money in my bank and cash accounts</option><option value="budget"'+(availCash()?'':' selected')+'>My monthly budget, minus what I have spent</option></select></div>'
    +'<div class="field"><label for="g-bmode">How should the monthly budget be set?</label><select id="g-bmode"><option value="manual"'+(p.budgetMode!=='auto'?' selected':'')+'>I type an amount</option><option value="auto"'+(p.budgetMode==='auto'?' selected':'')+'>Automatic: salary minus fixed payments and card payments</option></select></div>'
    +'<div class="field'+(auto?' off':'')+'" id="g-budget-f"><label for="g-budget">Monthly budget amount</label><input id="g-budget" type="number" inputmode="decimal" min="0" value="'+esc(auto?autoAmount():(p.budget||''))+'" data-typed="'+esc(p.budget||'')+'"'+(auto?' disabled':'')+'></div>'
    +'<p class="hint" id="g-bhint">'+budgetHint(auto)+'</p>'
@@ -5245,6 +5391,8 @@ function settingsSheet(){
 
 /* ---------- actions ---------- */
 function val(id){const e=document.getElementById(id);return e?e.value:''}
+/* a typed amount is read as an exact decimal and rounded half-up to the cent (1.005 is 1.01, 1.255 is 1.26); plain floating-point rounding would give 1.00 and 1.25 */
+function amtIn(s){const n=parseFloat(s);if(!isFinite(n))return n;const a=Math.abs(n),r=/e/i.test(String(a))?Math.round(a*100)/100:Math.round(Number(a+'e2'))/100;return n<0?-r:r}
 function setErr(msg){const e=$('#f-err');if(e)e.textContent=msg||''}
 function addTx(tx,isNew){
   const lb=(isNew&&tx.type==='exp')?limitLevels():null;
@@ -5286,9 +5434,9 @@ document.addEventListener('click',e=>{
     case 'inst':{const prev=ui.sheet&&ui.sheet.kind!=='inst'?{kind:ui.sheet.kind,data:ui.sheet.data}:null;openSheet('inst',{id:b.dataset.id,prev});break}
     case 'sheet-back':{const pv=ui.sheet&&ui.sheet.data&&ui.sheet.data.prev;if(pv)openSheet(pv.kind,pv.data);else closeSheet();break}
     case 'seg':openSheet('tile',{v:'seg:'+b.dataset.v,m:b.dataset.m||curYM()});break;
-    case 'open-acc':ui.accId=b.dataset.id;ui.accM=ymOf(today());if(ui.tab!=='accounts')ui.tab='accounts';if(ui.sheet)closeSheet();render();break;
+    case 'open-acc':ui.accId=b.dataset.id;ui.accM=curYM();if(ui.tab!=='accounts')ui.tab='accounts';if(ui.sheet)closeSheet();render();break;
     case 'acc-back':ui.accId='';render();break;
-    case 'accm':{const n=addM(ui.accM||ymOf(today()),+b.dataset.v);if(n<=ymOf(today())){ui.accM=n;render()}break}
+    case 'accm':{const n=addM(ui.accM||curYM(),+b.dataset.v);if(n<=curYM()){ui.accM=n;render()}break}
     case 'acc-add':openSheet('tx',{acc:b.dataset.id});break;
     case 'open-card':ui.cardId=b.dataset.id;if(ui.tab!=='cards')ui.tab='cards';if(ui.sheet)closeSheet();render();break;
     case 'card-back':ui.cardId='';render();break;
@@ -5298,7 +5446,7 @@ document.addEventListener('click',e=>{
     case 'cardpay-fill':{const e=document.getElementById('cp-amt');if(e){e.value=b.dataset.amt;e.focus()}break}
     case 'save-cardpay':{
       const it=(S.profile.items||[]).find(x=>x.id===b.dataset.id&&x.type==='card');if(!it)return setErr('That card was not found.');
-      const amt=Math.round(parseFloat(val('cp-amt'))*100)/100;if(!(amt>0))return setErr('Enter an amount greater than zero.');
+      const amt=Math.round(amtIn(val('cp-amt'))*100)/100;if(!(amt>0))return setErr('Enter an amount greater than zero.');
       const d=val('cp-date');if(!validYMD(d))return setErr('Pick a real date.');
       cardsSync();const owed=cardOwed(it);if(amt>owed+0.005)return setErr('That is more than the '+money(owed)+' still owed on this card. Enter '+money(owed)+' or less.');
       const acc=val('cp-acc'),note=val('cp-note').trim();
@@ -5337,7 +5485,7 @@ document.addEventListener('click',e=>{
     case 'tx-repeat':{const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};set('f-merchant',b.dataset.m);const c=document.getElementById('f-cat');if(c){if([...c.options].some(o=>o.value===b.dataset.c))c.value=b.dataset.c;c.dataset.auto='0'}set('f-amt',b.dataset.a);const a=document.getElementById('f-amt');if(a){a.focus();a.select()}break}
     case 'parse':fillFromSMS(val('f-sms'));break;
     case 'later':{setRegion(val('w-region')||startRegion());S.profile.budget=0;S.profile.setup=true;S.profile.noAuto=true;ui.wstep=0;ui.wsal=null;saveProfile();render();toast('No problem. Add your salary any time with the Add salary button.',5000);break}
-    case 'w-next':{const a=parseFloat(val('w-sal')),dy=parseInt(val('w-day'),10),er=document.getElementById('w-err');
+    case 'w-next':{const a=amtIn(val('w-sal')),dy=parseInt(val('w-day'),10),er=document.getElementById('w-err');
       if(!(a>0)){if(er)er.textContent='Enter your monthly salary, or press Skip for now.';break}
       if(!(dy>=1&&dy<=31)){if(er)er.textContent='Enter a pay day between 1 and 31.';break}
       ui.wsal={amount:a,day:dy,next:val('w-next')==='1'?'1':'0',reg:val('w-region')||startRegion(),since:/^\d{4}-\d{2}$/.test(val('w-since'))?val('w-since'):''};ui.wstep=1;render();break}
@@ -5347,10 +5495,10 @@ document.addEventListener('click',e=>{
       const go=b.dataset.go;ui.wstep=0;ui.wsal=null;ui.month=curYM();saveProfile();
       if(go==='plan'){ui.tab='plan';ui.pv='edit'}else ui.tab='overview';
       render();if(go==='plan')openSheet('choose');toast(go==='plan'?'Salary saved. Now choose what to add.':'Salary saved. Record each month\'s salary when it arrives to see what is safe to spend.',6000);break}
-    case 'sample':{const prev=S.profile,wr=val('w-region')||prev.region||'';const s=makeSample();S.profile=keepPersonal(prev,s.profile,['displayName','phone','photo']);S.months=s.months;if(wr){setRegion(wr);regionalSample(S.profile,S.months)}ui.month=ymOf(today());ui.sheet=null;renderSheet();persistAll();render();break}
+    case 'sample':{const prev=S.profile,wr=val('w-region')||prev.region||'';const s=makeSample();S.profile=keepPersonal(prev,s.profile,['displayName','phone','photo']);S.months=s.months;if(wr){setRegion(wr);regionalSample(S.profile,S.months)}ui.month=curYM();ui.sheet=null;renderSheet();persistAll();render();break}
     case 'clear-sample':case 'reset':{if(a==='reset'){saveUndo();clearSeen();ui.tab='overview';ui.note=''}S.profile=keepPersonal(S.profile,Object.assign(defProfile(),{setup:a==='clear-sample',noAuto:a==='clear-sample'}));const old=Object.keys(S.months);S.months={};ui.sheet=null;renderSheet();persistAll(old);ui.month=curYM();render();break}
     case 'save-tx':{
-      const amt=parseFloat(val('f-amt'));if(!(amt>0))return setErr('Enter an amount greater than zero.');
+      const amt=amtIn(val('f-amt'));if(!(amt>0))return setErr('Enter an amount greater than zero.');
       const d=val('f-date');if(!d)return setErr('Pick a date.');
       const type=document.querySelector('input[name="f-type"]:checked').value;
       let cat=val('f-cat');if(type==='inc'&&!isInc(cat))cat='in_other';if(type==='exp'&&isInc(cat))cat='other';
@@ -5373,11 +5521,15 @@ document.addEventListener('click',e=>{
       const prev=id?allTx().find(x=>x.id===id):null;
       {const dd=ui.sheet&&ui.sheet.data;if(!id&&dd&&dd.inst&&type==='inc'&&cat==='in_salary')tx.inst=dd.inst}
       if(prev)['ref','rpid','inst','seed','due','settle'].forEach(k=>{if(prev[k]!=null&&tx[k]==null)tx[k]=prev[k]});
+      /* a payment on a plan item with no fixed due date (a card, an open-ended pay-later plan, a monthly bill) belongs to the period of its date: move the date across the pay day and the instalment it pays moves with it, so the plan and the transaction list never disagree */
+      if(prev&&prev.inst&&prev.ref&&prev.type==='exp'&&tx.inst===prev.inst&&tx.d!==prev.d&&prev.inst===viewKeyOf(prev.d)){const it0=(S.profile.items||[]).find(i=>i.id===prev.ref);if(it0&&!dueDay(it0)&&!prev.settle)tx.inst=viewKeyOf(tx.d)}
       const linked=!!(prev&&(prev.ref||prev.rpid||prev.card));
       /* an entry that is part of the plan (a card payment, a goal saving, a repaid debt, a card purchase or refund) keeps its meaning: its type cannot be switched */
       if(linked&&prev.type!==type)return setErr('This entry is linked to your plan or to a credit card, so it cannot be changed from money spent to money received (or the other way). Delete it and add a new entry instead.');
       /* paying more than is owed on a card is refused, exactly like settling a debt, so the card balance always adds up */
       if(tx.ref&&type==='exp'){const ci=(S.profile.items||[]).find(i=>i.id===tx.ref&&i.type==='card');if(ci){cardsSync();const room=cardOwed(ci)+((prev&&prev.ref===tx.ref&&prev.type==='exp')?prev.amt:0);if(tx.amt>room+0.005)return setErr('That is more than the '+money(room)+' still owed on this card. Enter '+money(room)+' or less. If the balance shown is out of date, change it first in My plan, under Credit cards. Anything extra is a normal entry.')}}
+      /* the same rule for a repaid or received debt: editing the amount up cannot settle it for more than the total (settling it the first time already refuses this) */
+      if(tx.rpid){const rr=(S.profile.rp||[]).find(r=>r.id===tx.rpid);if(rr){const rm=rpOut(rr)+((prev&&prev.rpid===tx.rpid)?prev.amt:0);if(tx.amt>rm+0.005)return setErr('That is more than the '+money(rm)+' still '+(rr.kind==='rec'?'owed to you':'to pay')+' on this. Enter '+money(rm)+' or less. Anything extra is a normal entry.')}}
       cardsSync();
       const done=()=>{if(prev&&(prev.ref||prev.rpid))txEffect(prev,-1);if(tx.ref||tx.rpid)txEffect(tx,1);addTx(tx,!id);if(linked||tx.card)saveProfile();ui.month=(cycOn()&&tx.fund)?tx.fund:viewKeyOf(d);closeSheet();render();if(id)toast('Saved');else{ui.lastAdd=tx.id;toastUndo('Saved '+money(tx.amt)+(tx.merchant?' · '+tx.merchant:''),'undo-add')}};
       done();
@@ -5386,7 +5538,7 @@ document.addEventListener('click',e=>{
     case 'del-tx':{deleteTxs([b.dataset.id]);closeSheet();break}
     case 'save-sub':{
       const name=val('s-name').trim();if(!name)return setErr('Give the subscription a name.');
-      const amt=parseFloat(val('s-amt'));const trial=val('s-trial')==='1';if(!(amt>=0)||(!trial&&!(amt>0)))return setErr('Enter the amount it costs.');
+      const amt=amtIn(val('s-amt'));const trial=val('s-trial')==='1';if(!(amt>=0)||(!trial&&!(amt>0)))return setErr('Enter the amount it costs.');
       const old=S.profile.subs.find(x=>x.id===b.dataset.id);
       const sub={id:b.dataset.id||uid(),name,amount:isNaN(amt)?0:amt,freq:val('s-freq'),next:val('s-next')||today(),status:val('s-status'),trial};
       if(sub.status==='cancelled')sub.cancelled=(old&&old.cancelled)||today();
@@ -5396,13 +5548,13 @@ document.addEventListener('click',e=>{
     case 'save-acc':{
       const bank=val('a-bank').trim();if(!bank)return setErr('Enter the bank or wallet name.');
       const last4=val('a-last4').replace(/\D/g,'').slice(0,4);
-      const acc={id:b.dataset.id||uid(),bank,type:val('a-type'),name:val('a-name').trim(),last4,opening:parseFloat(val('a-open'))||0};
+      const acc={id:b.dataset.id||uid(),bank,type:val('a-type'),name:val('a-name').trim(),last4,opening:amtIn(val('a-open'))||0};
       const old=S.profile.accounts.find(x=>x.id===acc.id);if(old)Object.assign(old,acc);else S.profile.accounts.push(acc);
       saveProfile();closeSheet();render();break}
     case 'del-acc':closeSheet();delObj('accounts',b.dataset.id,'Account deleted');break;
     case 'save-settings':{
-      const gb=document.getElementById('g-budget'),bud=parseFloat(val('g-bmode')==='auto'?(gb&&gb.dataset.typed):val('g-budget'));S.profile.budget=bud>0?bud:0;S.profile.budgetMode=val('g-bmode')==='auto'?'auto':'manual';
-      const lim={};CATS.forEach(c=>{const v=parseFloat(val('l-'+c.id));if(v>0)lim[c.id]=v});S.profile.limits=lim;
+      const gb=document.getElementById('g-budget'),bud=amtIn(val('g-bmode')==='auto'?(gb&&gb.dataset.typed):val('g-budget'));S.profile.budget=bud>0?bud:0;S.profile.budgetMode=val('g-bmode')==='auto'?'auto':'manual';{const am=val('g-avail');if(am&&(am==='budget')===availCash())S.profile.availMode=am==='budget'?'budget':'cash'}
+      const lim={};CATS.forEach(c=>{const v=amtIn(val('l-'+c.id));if(v>0)lim[c.id]=v});S.profile.limits=lim;
       saveProfile();closeSheet();render();break}    case 'fx-swap':{const f=fxState(),a=f.from;f.from=f.to;f.to=a;fxPairLoad(f);render();break}
     case 'fx-refresh':{FX.tried=true;fxFetch(true);render();break}    case 'profile':openSheet('profile');break;
     case 'photo-pick':{const f=document.getElementById('pf-photo');if(f)f.click();break}
@@ -5411,8 +5563,8 @@ document.addEventListener('click',e=>{
     case 'plan-settings':ui.pgCtx=null;openSheet('planset');break;
     case 'save-planset':{
       const gid=val('pg-credit');
-      if(gid){const ge=applyGoal(gid,parseInt(val('pg-fin'),10),parseFloat(val('pg-pay')));if(ge)return setErr(ge)}
-      const a=parseFloat(val('p-sal')),dy=parseInt(val('p-day'),10);const wasCyc=cycOpt(),nD=dy>=1&&dy<=31?dy:25,nN=val('p-next')==='1',fq=val('p-freq')||'m',nO=val('p-cyc')==='1'&&fq==='m';const ce=cycleApply(nD,nN,nO,val('p-keep'));if(ce)return setErr(ce);const per=a>0?a:0,mon=Math.round(per*FREQ_K[fq==='f'||fq==='w'?fq:'m']*100)/100;S.profile.salary=(fq==='m')?{amount:per,day:nD}:{amount:mon,day:nD,per:per,freq:fq};S.profile.salaryNext=nN;S.profile.cycleOpt=nO;if(wasCyc!==S.profile.cycleOpt)setTimeout(()=>toast(S.profile.cycleOpt?'Financial cycle view is on. Your entries and dates are unchanged.':'Calendar months view is on. Your entries and dates are unchanged.'),400);
+      if(gid){const ge=applyGoal(gid,parseInt(val('pg-fin'),10),amtIn(val('pg-pay')));if(ge)return setErr(ge)}
+      const a=amtIn(val('p-sal')),dy=parseInt(val('p-day'),10);const wasCyc=cycOpt(),nD=dy>=1&&dy<=31?dy:25,nN=val('p-next')==='1',fq=val('p-freq')||'m',nO=val('p-cyc')==='1'&&fq==='m';const ce=cycleApply(nD,nN,nO,val('p-keep'));if(ce)return setErr(ce);const per=a>0?a:0,mon=Math.round(per*FREQ_K[fq==='f'||fq==='w'?fq:'m']*100)/100;S.profile.salary=(fq==='m')?{amount:per,day:nD}:{amount:mon,day:nD,per:per,freq:fq};S.profile.salaryNext=nN;S.profile.cycleOpt=nO;if(wasCyc!==S.profile.cycleOpt)setTimeout(()=>toast(S.profile.cycleOpt?'Financial cycle view is on. Your entries and dates are unchanged.':'Calendar months view is on. Your entries and dates are unchanged.'),400);
       {const sn=val('p-since');if(/^\d{4}-\d{2}$/.test(sn))S.profile.since=sn}
       ui.month=curYM();saveProfile();closeSheet();render();break}
     case 'add-pay':openSheet('choose');break;
@@ -5423,12 +5575,12 @@ document.addEventListener('click',e=>{
     case 'edit-item':{const x=S.profile.items.find(t=>t.id===b.dataset.id);const cr=!!x&&(x.type==='bnpl'||x.type==='lease');if(x)openSheet(cr?'credit':'item',x);if(cr)setTimeout(creditPrev,0);break}
     case 'save-item':{
       const t=b.dataset.t,name=val('i-name').trim();if(!name)return setErr('Name.');
-      const num=id=>{const v=parseFloat(val('i-'+id));return isNaN(v)?0:v};
+      const num=id=>{const v=(['balance','limit','pay','amount','pot'].indexOf(id)>-1)?amtIn(val('i-'+id)):parseFloat(val('i-'+id));return isNaN(v)?0:v};
       const old=S.profile.items.find(x=>x.id===b.dataset.id);
       const it={id:b.dataset.id||uid(),type:t,name};
       if(t!=='card'){it.from=val('i-from');it.until=val('i-until');if(it.from&&it.until&&it.until<it.from)return setErr('Until must be after Active from.')}
       if(t==='card'){it.bank=val('i-bank');it.balance=num('balance');it.limit=num('limit');it.apr=num('apr');it.pay=num('pay');if(!(it.pay>0)&&it.balance>0){it.pay=Math.max(500,Math.ceil(it.balance*0.05/500)*500);const ap=it.pay;setTimeout(()=>toast('No monthly payment was entered, so Monthra suggested 5% of the balance ('+money(ap)+'). You can change it in My plan.',7000),60)}it.orig=Math.max(it.balance,(old&&old.orig)||0);
-        {const dd=id=>{const r=val('i-'+id).trim();if(r==='')return 0;const v=Number(r);return(Number.isInteger(v)&&v>=1&&v<=31)?v:-1},sd=dd('stmt'),du=dd('due'),mp=parseFloat(val('i-minpct')),mf=parseFloat(val('i-minflat'));
+        {const dd=id=>{const r=val('i-'+id).trim();if(r==='')return 0;const v=Number(r);return(Number.isInteger(v)&&v>=1&&v<=31)?v:-1},sd=dd('stmt'),du=dd('due'),mp=parseFloat(val('i-minpct')),mf=amtIn(val('i-minflat'));
          if(sd<0||du<0)return setErr('Statement day and due day are whole numbers from 1 to 31, or leave them empty.');
          if(val('i-minpct').trim()!==''&&!(mp>=0&&mp<=100))return setErr('The minimum payment percentage is between 0 and 100.');
          if(val('i-minflat').trim()!==''&&!(mf>=0))return setErr('The minimum payment amount cannot be negative.');
@@ -5436,6 +5588,7 @@ document.addEventListener('click',e=>{
       else if(t==='fixed'){it.cat=val('i-cat');it.changes=readChange();it.group=val('i-group').trim();it.amount=num('amount');if(!(it.amount>0))return setErr('Enter the amount each month.')}
       else if(t==='income'){it.cat=val('i-cat');it.changes=readChange();it.amount=num('amount');if(!(it.amount>0))return setErr('Enter the amount each month.')}
       else{it.amount=num('amount');it.term=Math.round(num('term'));it.start=val('i-start');it.turn=Math.round(num('turn'));it.pot=num('pot');it.paid='';if(!(it.amount>0&&(it.term>0||it.until)))return setErr('Enter your monthly contribution and either the total months or an Until month.')}
+      if(old&&old.cf&&Object.keys(old.cf).length)it.cf=old.cf;
       const lb0=limitLevels();
       if(old){stampDue(old);Object.keys(old).forEach(k=>delete old[k]);Object.assign(old,it)}else S.profile.items.push(it);
       saveProfile();closeSheet();render();limitNotes(lb0);break}
@@ -5453,18 +5606,18 @@ document.addEventListener('click',e=>{
       /* a card payment can never be more than what is still owed on the card, so the balance always adds up */
       if(it.type==='card'&&amt>0){cardsSync();const owed=cardOwed(it);if(owed<=0.005){toast('Nothing is owed on this card, so there is nothing to pay.');break}if(amt>owed+0.005){amt=Math.round(owed*100)/100}}
       if(!(amt>0)){openSheet(it.type==='lease'||it.type==='bnpl'?'credit':'item',it);if(it.type==='lease'||it.type==='bnpl')setTimeout(creditPrev,0);break}
-      const d=today(),note=(it.type==='income'?'Expected income received':IT_LABEL[it.type]+' payment')+(m!==ymOf(d)?' · for '+monthName(m):'');
+      const d=today(),note=(it.type==='income'?'Expected income received':IT_LABEL[it.type]+' payment')+(dueLab(it,m)!==viewKeyOf(d)?' · for '+monthName(m):'');
       if(it.type==='income'){addTx({id:uid(),d,t:'',type:'inc',amt:Math.round(amt*100)/100,merchant:it.name,cat:it.cat||'in_other',acc:mainAcc(),note,src:'manual',ref:it.id,inst:m},true);saveProfile();render();break}
       {const ptx={id:uid(),d,t:'',type:'exp',amt:Math.round(amt*100)/100,merchant:it.name,cat:itemCat(it),acc:mainAcc(),note,src:'manual',ref:it.id,inst:m};
        if(INST_PART(it.type)&&dueNow>0)ptx.due=dueNow;
        addTx(ptx,true)}
       /* a card's balance is rebuilt from its entries when the payment is saved (cardsSync), so it is not changed by hand here */
-      if(it.type==='bnpl'&&!it.until){it.left=Math.max(0,(+it.left||0)-1);const f=it.freq,b0=parseISO(it.next||today()).getTime();it.next=f==='weekly'?iso(new Date(b0+7*864e5)):f==='fortnightly'?iso(new Date(b0+14*864e5)):addMonthsClamp(it.next||today(),1)}
+      /* an open-ended pay-later plan's "payments left" and "next payment" are rebuilt from its entries (bnplSync), so nothing is changed by hand here */
       saveProfile();render();if(ui.sheet&&ui.sheet.kind==='inst')renderSheet();break}
     case 'close-early':{const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it||(it.type!=='lease'&&it.type!=='bnpl'))break;if(settleOf(it)){toast('This is already settled.');break}openSheet('closeearly',{id:it.id});break}
     case 'save-close-early':{
       const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it)break;
-      const amt=Math.round((parseFloat(val('ce-amt'))||0)*100)/100,d=val('ce-date'),acc=val('ce-acc'),note=val('ce-note').trim();
+      const amt=Math.round((amtIn(val('ce-amt'))||0)*100)/100,d=val('ce-date'),acc=val('ce-acc'),note=val('ce-note').trim();
       if(settleOf(it))return setErr('This is already settled. Undo the settlement first if you need to change it.');
       if(!(amt>0))return setErr('Enter the settlement amount your lender confirmed.');
       if(!d||!validYMD(d))return setErr('Pick the date you paid it.');
@@ -5478,6 +5631,12 @@ document.addEventListener('click',e=>{
       if(dueNow>0)tx.due=dueNow;
       addTx(tx,true);saveProfile();closeSheet();render();toast('Settled. The payments after '+monthName(m0)+' are no longer due.');break}
     case 'undo-close-early':{const it=S.profile.items.find(x=>x.id===b.dataset.id);const s=it&&settleOf(it);if(!s)break;deleteTxs([s.tx.id]);if(ui.sheet&&ui.sheet.kind==='inst')renderSheet();toast('Settlement undone. The original payments are back.');break}
+    case 'conf-inst':{
+      /* your answer about a past instalment with nothing recorded: paid (kept as paid earlier) or not paid (owed and overdue). Nothing else is created or changed. */
+      const it=S.profile.items.find(x=>x.id===b.dataset.id),v=b.dataset.v,m=b.dataset.m;if(!it||!m||(v!=='paid'&&v!=='owed'&&v!=='ask'))break;
+      if(v==='ask'){if(it.cf){delete it.cf[m];if(!Object.keys(it.cf).length)delete it.cf}}else{it.cf=it.cf||{};it.cf[m]=v}
+      PI=null;saveProfile();render();if(ui.sheet&&ui.sheet.kind==='inst')renderSheet();
+      toast(v==='owed'?monthName(m)+' is now counted as not paid. It is owed and shows as overdue.':v==='paid'?monthName(m)+' is kept as paid before your records. Nothing is owed for it.':'Back to not recorded. Nothing is counted for it.');break}
     case 'unpay-inst':{
       const it=S.profile.items.find(x=>x.id===b.dataset.id);if(!it)break;
       const t=instTx(it,b.dataset.m);if(!t)break;
@@ -5492,15 +5651,15 @@ document.addEventListener('click',e=>{
     case 'settle-rp':{const x=(S.profile.rp||[]).find(t=>t.id===b.dataset.id);if(x)openSheet('settle',x);break}
     case 'save-rp':{
       const who=val('r-who').trim();if(!who)return setErr('Enter who it is.');
-      const amount=parseFloat(val('r-amt'));if(!(amount>0))return setErr('Enter the total amount.');
-      const r={id:b.dataset.id||uid(),kind:b.dataset.k,who,cat:val('r-cat'),amount,paid:Math.max(0,parseFloat(val('r-paid'))||0),due:val('r-due'),note:val('r-note').trim()};
+      const amount=amtIn(val('r-amt'));if(!(amount>0))return setErr('Enter the total amount.');
+      const r={id:b.dataset.id||uid(),kind:b.dataset.k,who,cat:val('r-cat'),amount,paid:Math.max(0,amtIn(val('r-paid'))||0),due:val('r-due'),note:val('r-note').trim()};
       if(!S.profile.rp)S.profile.rp=[];
       const old=S.profile.rp.find(x=>x.id===r.id);if(old)Object.assign(old,r);else S.profile.rp.push(r);
       saveProfile();closeSheet();render();break}
     case 'del-rp':closeSheet();delObj('rp',b.dataset.id,'Entry deleted');break;
     case 'save-settle':{
       const x=(S.profile.rp||[]).find(t=>t.id===b.dataset.id);if(!x)break;
-      const amt=parseFloat(val('st-amt'));if(!(amt>0))return setErr('Enter the amount.');
+      const amt=amtIn(val('st-amt'));if(!(amt>0))return setErr('Enter the amount.');
       const out=rpOut(x),rec=x.kind==='rec';
       if(out<=0.005)return setErr('Nothing is owed on this any more.');
       if(amt>out+0.005)return setErr('That is more than the '+money(out)+' still '+(rec?'owed to you':'to pay')+'. Enter '+money(out)+' or less. Anything extra is a normal entry: use the + button.');
@@ -5549,7 +5708,7 @@ document.addEventListener('click',e=>{
     case 'recon':openSheet('recon',{id:b.dataset.id});break;
     case 'save-recon':{
       const a=(S.profile.accounts||[]).find(x=>x.id===b.dataset.id);if(!a)break;
-      const d=val('rc-date'),bank=parseFloat(val('rc-bank'));
+      const d=val('rc-date'),bank=amtIn(val('rc-bank'));
       if(!validYMD(d))return setErr('Pick a real date.');if(!isFinite(bank))return setErr('Type the balance your bank shows.');
       const book=balance(a,d),after=allTxRaw().filter(x=>x.acc===a.id&&x.d>d&&!(x.ref&&earmarkIds()[x.ref]));
       if(!S.profile.recon)S.profile.recon={};
@@ -5568,7 +5727,7 @@ document.addEventListener('click',e=>{
     case 'edit-xfer':{let r=null;Object.keys(S.months).forEach(k=>xferRows(k).forEach(x=>{if(x.xf===b.dataset.id)r=x}));if(r)openSheet('xfer',r);break}
     case 'del-xfer':{deleteTxs(['xf:'+b.dataset.id]);closeSheet();break}
     case 'save-xfer':{
-      const amt=parseFloat(val('xf-amt'));if(!(amt>0))return setErr('Enter an amount greater than zero.');
+      const amt=amtIn(val('xf-amt'));if(!(amt>0))return setErr('Enter an amount greater than zero.');
       const d=val('xf-date');if(!validYMD(d))return setErr('Pick a real date.');
       let from=val('xf-from'),to=val('xf-to');if(!from||!to)return setErr('Choose where the money comes out of and where it goes into.');if(from===to)return setErr('Choose two different accounts.');
       /* "Cash in hand (new)": make the cash account now, with nothing in it, so the amount moved is exactly what you hold in cash */
@@ -5589,7 +5748,7 @@ document.addEventListener('click',e=>{
         if(keep.length!==S.months[k].length){S.months[k]=keep;touched.push(k)}});
       const nm=id=>{const a=S.profile.accounts.find(z=>z.id===id);return a?(a.bank+(a.name?' · '+a.name:'')):'account'},a2=Math.round(amt*100)/100,m=ymOf(d);
       S.months[m]=(S.months[m]||[]).concat([Object.assign(hOut||{id:uid()},{d,t:'',type:'exp',amt:a2,merchant:'Transfer to '+nm(to),cat:'other',acc:from,via:'',note,src:'manual',xf:xid}),Object.assign(hIn||{id:uid()},{d,t:'',type:'inc',amt:a2,merchant:'Transfer from '+nm(from),cat:'in_other',acc:to,via:'',note,src:'manual',xf:xid})]);
-      touched.concat([m]).forEach(k=>saveMonth(k));ui.month=m;closeSheet();render();toast('Saved. Your total balance has not changed.');break}
+      touched.concat([m]).forEach(k=>saveMonth(k));ui.month=viewKeyOf(d);closeSheet();render();toast('Saved. Your total balance has not changed.');break}
     case 'xf-quick':{
       const A=S.profile.accounts||[],cash=A.find(a=>a.type==='Cash'),bank=A.find(a=>a.id===mainAcc()&&accKind(a)==='bank')||A.find(a=>accKind(a)==='bank')||A[0];
       const f=document.getElementById('xf-from'),t=document.getElementById('xf-to');if(!f||!t)break;
@@ -5599,7 +5758,7 @@ document.addEventListener('click',e=>{
     case 'goal-add':{const x=(S.profile.goals||[]).find(t=>t.id===b.dataset.id);if(x)openSheet('goalpay',x);break}
     case 'save-goal':{
       const name=val('g-name').trim();if(!name)return setErr('Say what you are saving for.');
-      const num=id=>{const v=parseFloat(val('g-'+id));return isNaN(v)?0:Math.max(0,v)};
+      const num=id=>{const v=(['target','saved','monthly','chamt'].indexOf(id)>-1)?amtIn(val('g-'+id)):parseFloat(val('g-'+id));return isNaN(v)?0:Math.max(0,v)};
       const g={id:b.dataset.id||uid(),name,target:num('target'),saved:num('saved'),monthly:num('monthly'),from:val('g-from'),due:val('g-due'),changes:(val('g-chfrom')&&num('chamt')>0)?[{from:val('g-chfrom'),amount:num('chamt')}]:[],acc:val('g-acc')};
       if(!S.profile.goals)S.profile.goals=[];
       const old=S.profile.goals.find(x=>x.id===g.id);if(old)Object.assign(old,g);else S.profile.goals.push(g);
@@ -5607,7 +5766,7 @@ document.addEventListener('click',e=>{
     case 'del-goal':closeSheet();delObj('goals',b.dataset.id,'Goal deleted');break;
     case 'save-goalpay':{
       const g=(S.profile.goals||[]).find(t=>t.id===b.dataset.id);if(!g)break;
-      const amt=parseFloat(val('gp-amt'));if(!(amt>0))return setErr('Enter the amount.');
+      const amt=amtIn(val('gp-amt'));if(!(amt>0))return setErr('Enter the amount.');
       addTx({id:uid(),d:val('gp-date')||today(),t:'',type:'exp',amt:Math.round(amt*100)/100,merchant:g.name,cat:'savings',acc:goalEarmark(g)?g.acc:val('gp-acc'),note:'Savings goal',src:'manual',ref:g.id},true);
       g.saved=(+g.saved||0)+amt;saveProfile();closeSheet();render();break}
     case 'more':openSheet('more');break;

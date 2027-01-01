@@ -1,10 +1,10 @@
-/* Monthra service worker. Build 3697f9ed43
+/* Monthra service worker. Build 18844d713a
    - the app page: network first (so updates arrive), but never wait more than 1.5 seconds for a slow
      connection: the saved copy opens at once and the fresh copy is kept for the next open
    - icons and manifest: cache first
    - fonts: cached after first use
    - everything else (the online database, logins) is never touched or stored here */
-const VER = 'monthra-3697f9ed43';
+const VER = 'monthra-18844d713a';
 const FONTS = 'monthra-fonts';
 const NET_WAIT = 1500;   // milliseconds to wait for the network before showing the saved page
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png?v=2', 'favicon-64.png?v=2'];
